@@ -30,7 +30,19 @@ function localApiPlugin(mode: string): Plugin {
   };
 }
 
+function ogMetaUrlPlugin(): Plugin {
+  return {
+    name: 'og-meta-url',
+    transformIndexHtml(html) {
+      const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+      if (!host) return html;
+      const origin = `https://${host}`;
+      return html.replaceAll('content="/images/og-card.jpg"', `content="${origin}/images/og-card.jpg"`);
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), localApiPlugin(mode)],
+  plugins: [react(), tailwindcss(), localApiPlugin(mode), ogMetaUrlPlugin()],
 }));

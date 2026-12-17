@@ -6,6 +6,46 @@ import { buildClickablePdfFromJpeg } from '../utils/pdfCard';
 const CARD_W = 1080;
 const CARD_H = 1440;
 
+function traceRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  rTop: number,
+  rBot: number = rTop,
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + rTop, y);
+  ctx.lineTo(x + w - rTop, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rTop);
+  ctx.lineTo(x + w, y + h - rBot);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rBot, y + h);
+  ctx.lineTo(x + rBot, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rBot);
+  ctx.lineTo(x, y + rTop);
+  ctx.quadraticCurveTo(x, y, x + rTop, y);
+  ctx.closePath();
+}
+
+function loadLocalImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = async () => {
+      try {
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        }
+      } catch {
+        // Ignore decode warning if already loaded
+      }
+      resolve(img);
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 export const ShareCardPage: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [targetUrl, setTargetUrl] = useState<string>(() =>
@@ -26,13 +66,16 @@ export const ShareCardPage: React.FC = () => {
       // Proceed with fallback fonts if font loading fails
     }
 
+    const coupleImg =
+      (await loadLocalImage('/images/couple-illustration.jpg')) ??
+      (await loadLocalImage('/images/couple-illustration.webp'));
+
     // 1. Warm Obsidian Espresso Backdrop
     ctx.fillStyle = '#140e0d';
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    // Subtle radial ambient glow
-    const glow = ctx.createRadialGradient(CARD_W / 2, 320, 40, CARD_W / 2, 420, 650);
-    glow.addColorStop(0, 'rgba(212, 152, 130, 0.22)');
+    const glow = ctx.createRadialGradient(CARD_W / 2, 320, 40, CARD_W / 2, 420, 660);
+    glow.addColorStop(0, 'rgba(212, 152, 130, 0.24)');
     glow.addColorStop(1, 'rgba(20, 14, 13, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
@@ -40,38 +83,24 @@ export const ShareCardPage: React.FC = () => {
     // Outer Rose-Gold Double Frame
     ctx.strokeStyle = '#c58976';
     ctx.lineWidth = 4;
-    ctx.strokeRect(32, 32, CARD_W - 64, CARD_H - 64);
+    ctx.strokeRect(30, 30, CARD_W - 60, CARD_H - 60);
     ctx.strokeStyle = 'rgba(197, 137, 118, 0.45)';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(48, 48, CARD_W - 96, CARD_H - 96);
+    ctx.strokeRect(46, 46, CARD_W - 92, CARD_H - 92);
 
     // Inner Champagne Cream Arch
-    const archX = 92;
-    const archY = 88;
-    const archW = CARD_W - 184;
-    const archH = CARD_H - 176;
+    const archX = 88;
+    const archY = 82;
+    const archW = CARD_W - 176;
+    const archH = CARD_H - 164;
     const archR = archW / 2;
-
-    const traceArch = (x: number, y: number, w: number, h: number, rTop: number, rBot: number) => {
-      ctx.beginPath();
-      ctx.moveTo(x + rTop, y);
-      ctx.lineTo(x + w - rTop, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + rTop);
-      ctx.lineTo(x + w, y + h - rBot);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - rBot, y + h);
-      ctx.lineTo(x + rBot, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - rBot);
-      ctx.lineTo(x, y + rTop);
-      ctx.quadraticCurveTo(x, y, x + rTop, y);
-      ctx.closePath();
-    };
 
     const creamGrad = ctx.createLinearGradient(0, archY, 0, archY + archH);
     creamGrad.addColorStop(0, '#fcf5ee');
     creamGrad.addColorStop(0.55, '#f6e8da');
     creamGrad.addColorStop(1, '#ecd6c3');
 
-    traceArch(archX, archY, archW, archH, archR, 38);
+    traceRoundedRect(ctx, archX, archY, archW, archH, archR, 38);
     ctx.fillStyle = creamGrad;
     ctx.fill();
     ctx.lineWidth = 3;
@@ -81,74 +110,64 @@ export const ShareCardPage: React.FC = () => {
     // Bismillah Arabic Header
     ctx.textAlign = 'center';
     ctx.fillStyle = '#7a3f30';
-    ctx.font = '48px "Amiri", Georgia, serif';
-    ctx.fillText('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', CARD_W / 2, 225);
+    ctx.font = '46px "Amiri", Georgia, serif';
+    ctx.fillText('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', CARD_W / 2, 222);
 
     // "YOU ARE INVITED WITH FAMILY" Pill
-    const pillW = 460;
-    const pillH = 54;
+    const pillW = 470;
+    const pillH = 52;
     const pillX = (CARD_W - pillW) / 2;
-    const pillY = 258;
-    ctx.beginPath();
-    ctx.roundRect(pillX, pillY, pillW, pillH, 27);
+    const pillY = 254;
+    traceRoundedRect(ctx, pillX, pillY, pillW, pillH, 26);
     ctx.fillStyle = '#2a1916';
     ctx.fill();
 
     ctx.fillStyle = '#fae0d4';
     ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('YOU ARE INVITED WITH FAMILY', CARD_W / 2, pillY + 35);
+    ctx.fillText('YOU ARE INVITED WITH FAMILY', CARD_W / 2, pillY + 34);
 
-    // Load Couple Illustration inside Arch Window
-    await new Promise<void>((resolve) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        const iw = 380;
-        const ih = 450;
-        const ix = (CARD_W - iw) / 2;
-        const iy = 340;
+    // Couple Illustration inside Arch Window
+    const iw = 384;
+    const ih = 456;
+    const ix = (CARD_W - iw) / 2;
+    const iy = 334;
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(ix, iy, iw, ih, [iw / 2, iw / 2, 20, 20]);
-        ctx.clip();
-        ctx.fillStyle = '#faf2e8';
-        ctx.fillRect(ix, iy, iw, ih);
+    if (coupleImg) {
+      ctx.save();
+      traceRoundedRect(ctx, ix, iy, iw, ih, iw / 2, 22);
+      ctx.clip();
+      ctx.fillStyle = '#faf2e8';
+      ctx.fillRect(ix, iy, iw, ih);
 
-        const drawH = Math.round((img.height / img.width) * iw);
-        ctx.drawImage(img, ix, iy + 8, iw, drawH);
-        ctx.restore();
+      const drawH = Math.round((coupleImg.height / coupleImg.width) * iw);
+      ctx.drawImage(coupleImg, ix, iy + 6, iw, drawH);
+      ctx.restore();
 
-        ctx.beginPath();
-        ctx.roundRect(ix, iy, iw, ih, [iw / 2, iw / 2, 20, 20]);
-        ctx.strokeStyle = 'rgba(197, 137, 118, 0.75)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        resolve();
-      };
-      img.onerror = () => resolve();
-      img.src = '/images/couple-illustration.jpg';
-    });
+      traceRoundedRect(ctx, ix, iy, iw, ih, iw / 2, 22);
+      ctx.strokeStyle = 'rgba(197, 137, 118, 0.8)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
 
     // Couple Names
     ctx.fillStyle = '#7a3f30';
     ctx.font = 'italic 92px "Great Vibes", Georgia, cursive';
-    ctx.fillText(BARAT_WEDDING.bride.firstName.en, CARD_W / 2, 885);
+    ctx.fillText(BARAT_WEDDING.bride.firstName.en, CARD_W / 2, 882);
 
     ctx.fillStyle = '#9f5c49';
     ctx.font = 'italic 600 32px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText('—  weds  —', CARD_W / 2, 932);
+    ctx.fillText('—  weds  —', CARD_W / 2, 930);
 
     ctx.fillStyle = '#7a3f30';
     ctx.font = 'italic 92px "Great Vibes", Georgia, cursive';
-    ctx.fillText(BARAT_WEDDING.groom.firstName.en, CARD_W / 2, 1020);
+    ctx.fillText(BARAT_WEDDING.groom.firstName.en, CARD_W / 2, 1018);
 
     // Divider
     ctx.strokeStyle = 'rgba(197, 137, 118, 0.65)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(260, 1055);
-    ctx.lineTo(CARD_W - 260, 1055);
+    ctx.moveTo(260, 1052);
+    ctx.lineTo(CARD_W - 260, 1052);
     ctx.stroke();
 
     // Ceremony Date, Time & Venue
@@ -157,38 +176,37 @@ export const ShareCardPage: React.FC = () => {
     ctx.fillText(
       `${BARAT_WEDDING.event.title.en}  ·  ${BARAT_WEDDING.event.displayDate.en}`,
       CARD_W / 2,
-      1105,
+      1102,
     );
 
     ctx.fillStyle = '#5a3b32';
-    ctx.font = '600 26px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.font = '600 25px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.fillText(
       `${BARAT_WEDDING.event.displayTime.en}  |  ${BARAT_WEDDING.event.dinnerTime.en}`,
       CARD_W / 2,
-      1148,
+      1145,
     );
 
     ctx.fillStyle = '#7a3f30';
-    ctx.font = '600 25px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.font = '600 24px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.fillText(
       `${BARAT_WEDDING.event.venueName.en}, ${BARAT_WEDDING.event.venueAddress.en}`,
       CARD_W / 2,
-      1190,
+      1186,
     );
 
     // Prominent Clickable Button inside Card
-    const btnW = 660;
-    const btnH = 82;
+    const btnW = 670;
+    const btnH = 84;
     const btnX = (CARD_W - btnW) / 2;
-    const btnY = 1232;
+    const btnY = 1230;
 
     const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY);
     btnGrad.addColorStop(0, '#2a1916');
     btnGrad.addColorStop(0.5, '#3b2521');
     btnGrad.addColorStop(1, '#2a1916');
 
-    ctx.beginPath();
-    ctx.roundRect(btnX, btnY, btnW, btnH, 41);
+    traceRoundedRect(ctx, btnX, btnY, btnW, btnH, 42);
     ctx.fillStyle = btnGrad;
     ctx.fill();
     ctx.lineWidth = 3;
@@ -197,7 +215,7 @@ export const ShareCardPage: React.FC = () => {
 
     ctx.fillStyle = '#fae0d4';
     ctx.font = '700 26px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('Click Here to Open Animated Invitation  →', CARD_W / 2, btnY + 50);
+    ctx.fillText('Click Here to Open Animated Invitation  →', CARD_W / 2, btnY + 51);
 
     setIsReady(true);
   }, []);
@@ -291,7 +309,7 @@ export const ShareCardPage: React.FC = () => {
                 Send as Clickable Card on WhatsApp
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-[#5a3b32] leading-relaxed">
-                WhatsApp images cannot hold clickable buttons directly, so send the **Clickable PDF Card** below: guests see the card and tapping **“Click Here to Open Animated Invitation”** opens your live website immediately.
+                Send the **Clickable PDF Card** on WhatsApp: guests see this full card and tapping **“Click Here to Open Animated Invitation”** (or anywhere on the card) opens your animated website directly.
               </p>
             </div>
 
@@ -300,7 +318,7 @@ export const ShareCardPage: React.FC = () => {
                 htmlFor="invite-url"
                 className="block text-xs font-bold uppercase tracking-wider text-[#5a3b32]"
               >
-                Your Deployed Website Link (embedded inside the card button)
+                Your Deployed Website Link (attached to the card button)
               </label>
               <input
                 id="invite-url"
