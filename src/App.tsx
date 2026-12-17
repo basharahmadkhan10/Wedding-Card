@@ -18,6 +18,14 @@ const VenueMapSection = lazy(() => import('./components/VenueMapSection'));
 const CalendarReminderSection = lazy(() => import('./components/CalendarReminderSection'));
 const WishesRsvpSection = lazy(() => import('./components/WishesRsvpSection'));
 const StoryPlayerBar = lazy(() => import('./components/StoryPlayerBar'));
+const ShareCardPage = lazy(() => import('./components/ShareCardPage'));
+
+function isShareRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  const params = new URLSearchParams(window.location.search);
+  return path.endsWith('/share') || params.get('share') === '1';
+}
 
 type ExperienceStage = 'preloader' | 'envelope' | 'invitation';
 
@@ -50,6 +58,7 @@ function measureCenteredRange(id: string, maxScroll: number, vh: number): Sectio
 }
 
 export function App() {
+  const showSharePage = useMemo(() => isShareRoute(), []);
   const [stage, setStage] = useState<ExperienceStage>('preloader');
   const [lang, setLang] = useState<Language>('en');
   const [isStoryAutoPlaying, setIsStoryAutoPlaying] = useState(true);
@@ -60,7 +69,7 @@ export function App() {
   const [hasSavedCalendar, setHasSavedCalendar] = useState(false);
 
   // Keep mobile screen awake while preloader, envelope video, or story playback is active
-  useWakeLock(stage !== 'invitation' || isStoryAutoPlaying || pauseReason !== 'rsvp');
+  useWakeLock(!showSharePage && (stage !== 'invitation' || isStoryAutoPlaying || pauseReason !== 'rsvp'));
 
   const boundsRef = useRef<CachedScrollBounds>({
     maxScroll: 0,
@@ -331,6 +340,14 @@ export function App() {
     () => `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`,
     [lang],
   );
+
+  if (showSharePage) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-onyx-luxury" />}>
+        <ShareCardPage />
+      </Suspense>
+    );
+  }
 
   return (
     <>
