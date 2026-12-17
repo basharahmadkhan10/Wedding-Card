@@ -11,7 +11,7 @@ const STORY_CHAPTERS: StoryChapter[] = [
   { id: 'chapter-welcome', label: { en: 'Invitation', ur: 'دعوت نامہ' } },
   { id: 'chapter-quran', label: { en: 'Blessing', ur: 'قرآنی دعا' } },
   { id: 'save-the-date', label: { en: 'Save Date', ur: 'تاریخ' } },
-  { id: 'barat-program', label: { en: 'Barat', ur: 'برات' } },
+  { id: 'barat-program', label: { en: 'Nikkah', ur: 'نکاح' } },
   { id: 'venue-map', label: { en: 'Map', ur: 'مقام' } },
   { id: 'duas-rsvp', label: { en: 'Duas', ur: 'دعائیں' } },
 ];

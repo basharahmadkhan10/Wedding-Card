@@ -65,16 +65,16 @@ export const BARAT_WEDDING: BaratWeddingConfig = {
   event: {
     id: 'barat',
     title: {
-      en: 'Barat Ceremony',
-      ur: 'تقریبِ برات',
+      en: 'Nikkah Ceremony',
+      ur: 'تقریبِ نکاح',
     },
     subtitle: {
       en: 'An Evening of Blessings, Dinner & Joyful Union',
       ur: 'دعاؤں، ضیافتِ طعام اور خوشیوں بھری شام',
     },
     dateISO: '2027-03-27',
-    startTime: '20:00',
-    endTime: '23:30',
+    startTime: '19:00',
+    endTime: '23:00',
     displayDate: {
       en: 'Saturday, March 27, 2027',
       ur: 'ہفتہ، 27 مارچ 2027ء',
@@ -84,12 +84,12 @@ export const BARAT_WEDDING: BaratWeddingConfig = {
       ur: '19 شوال المکرم 1448ھ',
     },
     displayTime: {
-      en: '08:00 PM Onwards',
-      ur: 'رات 8:00 بجے',
+      en: '07:00 PM Onwards',
+      ur: 'شام 7:00 بجے',
     },
     dinnerTime: {
-      en: 'Dinner Served at 09:00 PM',
-      ur: 'ضیافتِ طعام رات 9:00 بجے',
+      en: 'Dinner Served at 07:00 PM',
+      ur: 'ضیافتِ طعام شام 7:00 بجے',
     },
     venueName: {
       en: 'Garv Hotel and Resort',
@@ -108,8 +108,8 @@ export const BARAT_WEDDING: BaratWeddingConfig = {
       ur: 'روایتی مشرقی اور پُروقار لباس',
     },
     description: {
-      en: 'With gratitude to Allah (SWT), we warmly invite you and your entire family to grace the Barat of Rumana & Zakaullah and bless them with your duas.',
-      ur: 'اللہ تعالیٰ کے فضل و کرم سے ہم آپ کو معہ اہلِ خانہ رومانہ اور ذکا اللہ کی تقریبِ برات میں شرکت کی پُرخلوص دعوت دیتے ہیں۔',
+      en: 'With gratitude to Allah (SWT), we warmly invite you and your entire family to grace the Nikkah Ceremony of Rumana & Zakaullah and bless them with your duas.',
+      ur: 'اللہ تعالیٰ کے فضل و کرم سے ہم آپ کو معہ اہلِ خانہ رومانہ اور ذکا اللہ کی تقریبِ نکاح میں شرکت کی پُرخلوص دعوت دیتے ہیں۔',
     },
   },
   hostSignOff: {
