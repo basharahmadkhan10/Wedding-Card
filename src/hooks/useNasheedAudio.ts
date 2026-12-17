@@ -8,18 +8,28 @@ interface UseNasheedAudioResult {
 }
 
 const TRIM_START_SECONDS = 16.0;
-const SLOWED_PLAYBACK_RATE = 0.88;
+const SLOWED_PLAYBACK_RATE = 0.9;
+const TARGET_MASTER_GAIN = 0.72;
 
-function createReverbImpulse(ctx: AudioContext, durationSec = 2.2, decay = 2.6): AudioBuffer {
+/**
+ * Generates a smooth, warm hall impulse response with a 25ms onset fade-in
+ * and one-pole damping to eliminate metallic ringing and high-frequency buzz.
+ */
+function createReverbImpulse(ctx: AudioContext, durationSec = 1.6, decay = 3.0): AudioBuffer {
   const sampleRate = ctx.sampleRate;
   const length = Math.floor(sampleRate * durationSec);
+  const rampSamples = Math.max(1, Math.floor(sampleRate * 0.025));
   const impulse = ctx.createBuffer(2, length, sampleRate);
 
   for (let ch = 0; ch < 2; ch++) {
     const channelData = impulse.getChannelData(ch);
+    let smoothed = 0;
     for (let i = 0; i < length; i++) {
-      const env = Math.pow(1 - i / length, decay);
-      channelData[i] = (Math.random() * 2 - 1) * env;
+      const onset = i < rampSamples ? i / rampSamples : 1;
+      const env = Math.pow(1 - i / length, decay) * onset;
+      const white = Math.random() * 2 - 1;
+      smoothed = smoothed * 0.55 + white * 0.45;
+      channelData[i] = smoothed * env;
     }
   }
   return impulse;
@@ -28,7 +38,8 @@ function createReverbImpulse(ctx: AudioContext, durationSec = 2.2, decay = 2.6):
 /**
  * Low-bandwidth streaming audio hook:
  * Uses HTMLAudioElement HTTP range streaming (instead of downloading all 5.8 MB upfront)
- * combined with native slowed tempo+pitch (0.88x) and Web Audio ConvolverNode hall reverb.
+ * combined with native slowed tempo+pitch (0.9x), clean sub-bass filtering, warm hall
+ * reverb, and a DynamicsCompressorNode safety limiter to prevent clipping or speaker buzz.
  */
 export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -105,7 +116,6 @@ export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
       if (!audioElRef.current) {
         const audio = new Audio(audioSrc);
         audio.preload = 'metadata';
-        audio.crossOrigin = 'anonymous';
         const pitchedAudio = audio as HTMLAudioElement & {
           preservesPitch?: boolean;
           mozPreservesPitch?: boolean;
@@ -116,8 +126,16 @@ export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
         pitchedAudio.webkitPreservesPitch = false;
         audio.playbackRate = SLOWED_PLAYBACK_RATE;
 
-        // Loop smoothly back to 00:16 (5s before lyrics) instead of 00:00
+        // Loop smoothly back to 00:16 (5s before lyrics) with gentle gain ramp to prevent seek clicks
         audio.addEventListener('ended', () => {
+          const ctx = audioCtxRef.current;
+          const master = masterGainRef.current;
+          if (ctx && master) {
+            const now = ctx.currentTime;
+            master.gain.cancelScheduledValues(now);
+            master.gain.setValueAtTime(0.001, now);
+            master.gain.exponentialRampToValueAtTime(TARGET_MASTER_GAIN, now + 0.9);
+          }
           audio.currentTime = TRIM_START_SECONDS;
           void audio.play();
         });
@@ -127,36 +145,64 @@ export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
 
       const audio = audioElRef.current;
 
-      // Connect Web Audio ConvolverNode hall reverb once
+      // Connect Web Audio EQ, ConvolverNode hall reverb, and safety limiter once
       const ctx = await ensureContext();
       if (ctx && !mediaSourceConnectedRef.current) {
         try {
           const sourceNode = ctx.createMediaElementSource(audio);
+
+          // Strip sub-bass rumble shifted down by slowed playback so mobile speakers don't buzz
+          const subBassCut = ctx.createBiquadFilter();
+          subBassCut.type = 'highpass';
+          subBassCut.frequency.value = 85;
+          subBassCut.Q.value = 0.7;
+
+          const lowWarmthTrim = ctx.createBiquadFilter();
+          lowWarmthTrim.type = 'lowshelf';
+          lowWarmthTrim.frequency.value = 160;
+          lowWarmthTrim.gain.value = -2.5;
+
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -14;
+          limiter.knee.value = 18;
+          limiter.ratio.value = 6;
+          limiter.attack.value = 0.005;
+          limiter.release.value = 0.18;
+
           const masterGain = ctx.createGain();
           masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
-          masterGain.gain.exponentialRampToValueAtTime(0.72, ctx.currentTime + 1.4);
+          masterGain.gain.exponentialRampToValueAtTime(TARGET_MASTER_GAIN, ctx.currentTime + 1.4);
+
+          sourceNode.connect(subBassCut);
+          subBassCut.connect(lowWarmthTrim);
+          limiter.connect(masterGain);
           masterGain.connect(ctx.destination);
           masterGainRef.current = masterGain;
 
           const dryGain = ctx.createGain();
-          dryGain.gain.value = 0.74;
-          sourceNode.connect(dryGain);
-          dryGain.connect(masterGain);
+          dryGain.gain.value = 0.7;
+          lowWarmthTrim.connect(dryGain);
+          dryGain.connect(limiter);
+
+          const wetHighpass = ctx.createBiquadFilter();
+          wetHighpass.type = 'highpass';
+          wetHighpass.frequency.value = 220;
 
           const convolver = ctx.createConvolver();
-          convolver.buffer = createReverbImpulse(ctx, 2.2, 2.6);
+          convolver.buffer = createReverbImpulse(ctx, 1.6, 3.0);
 
-          const lowpass = ctx.createBiquadFilter();
-          lowpass.type = 'lowpass';
-          lowpass.frequency.value = 3000;
+          const wetLowpass = ctx.createBiquadFilter();
+          wetLowpass.type = 'lowpass';
+          wetLowpass.frequency.value = 2200;
 
           const wetGain = ctx.createGain();
-          wetGain.gain.value = 0.36;
+          wetGain.gain.value = 0.18;
 
-          sourceNode.connect(convolver);
-          convolver.connect(lowpass);
-          lowpass.connect(wetGain);
-          wetGain.connect(masterGain);
+          lowWarmthTrim.connect(wetHighpass);
+          wetHighpass.connect(convolver);
+          convolver.connect(wetLowpass);
+          wetLowpass.connect(wetGain);
+          wetGain.connect(limiter);
 
           mediaSourceConnectedRef.current = true;
         } catch {
