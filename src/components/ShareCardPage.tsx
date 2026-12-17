@@ -1,10 +1,20 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Copy, Download, FileText, Image as ImageIcon, Share2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Send,
+  Share2,
+} from 'lucide-react';
 import { BARAT_WEDDING } from '../data/weddingData';
 import { buildClickablePdfFromJpeg } from '../utils/pdfCard';
 
 const CARD_W = 1080;
 const CARD_H = 1440;
+const BUTTON_RECT = { x: 205, y: 1205, w: 670, h: 80 };
 
 function traceRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -52,7 +62,13 @@ export const ShareCardPage: React.FC = () => {
     typeof window !== 'undefined' ? window.location.origin : 'https://wedding-card.vercel.app',
   );
   const [isReady, setIsReady] = useState(false);
+  const [isBuildingPdf, setIsBuildingPdf] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
+
+  const canShareFiles = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+  }, []);
 
   const drawCard = useCallback(async () => {
     const canvas = canvasRef.current;
@@ -63,14 +79,13 @@ export const ShareCardPage: React.FC = () => {
     try {
       await document.fonts.ready;
     } catch {
-      // Proceed with fallback fonts if font loading fails
+      // Proceed with fallback fonts
     }
 
     const coupleImg =
       (await loadLocalImage('/images/couple-illustration.jpg')) ??
       (await loadLocalImage('/images/couple-illustration.webp'));
 
-    // 1. Warm Obsidian Espresso Backdrop
     ctx.fillStyle = '#140e0d';
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
@@ -80,7 +95,6 @@ export const ShareCardPage: React.FC = () => {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    // Outer Rose-Gold Double Frame
     ctx.strokeStyle = '#c58976';
     ctx.lineWidth = 4;
     ctx.strokeRect(30, 30, CARD_W - 60, CARD_H - 60);
@@ -88,7 +102,6 @@ export const ShareCardPage: React.FC = () => {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(46, 46, CARD_W - 92, CARD_H - 92);
 
-    // Inner Champagne Cream Arch
     const archX = 88;
     const archY = 82;
     const archW = CARD_W - 176;
@@ -107,13 +120,11 @@ export const ShareCardPage: React.FC = () => {
     ctx.strokeStyle = '#c58976';
     ctx.stroke();
 
-    // Bismillah Arabic Header
     ctx.textAlign = 'center';
     ctx.fillStyle = '#7a3f30';
     ctx.font = '46px "Amiri", Georgia, serif';
     ctx.fillText('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', CARD_W / 2, 222);
 
-    // "YOU ARE INVITED WITH FAMILY" Pill
     const pillW = 470;
     const pillH = 52;
     const pillX = (CARD_W - pillW) / 2;
@@ -126,7 +137,6 @@ export const ShareCardPage: React.FC = () => {
     ctx.font = '600 22px "Plus Jakarta Sans", Arial, sans-serif';
     ctx.fillText('YOU ARE INVITED WITH FAMILY', CARD_W / 2, pillY + 34);
 
-    // Couple Illustration inside Arch Window
     const iw = 384;
     const ih = 456;
     const ix = (CARD_W - iw) / 2;
@@ -149,7 +159,6 @@ export const ShareCardPage: React.FC = () => {
       ctx.stroke();
     }
 
-    // Couple Names
     ctx.fillStyle = '#7a3f30';
     ctx.font = 'italic 92px "Great Vibes", Georgia, cursive';
     ctx.fillText(BARAT_WEDDING.bride.firstName.en, CARD_W / 2, 882);
@@ -162,7 +171,6 @@ export const ShareCardPage: React.FC = () => {
     ctx.font = 'italic 92px "Great Vibes", Georgia, cursive';
     ctx.fillText(BARAT_WEDDING.groom.firstName.en, CARD_W / 2, 1018);
 
-    // Divider
     ctx.strokeStyle = 'rgba(197, 137, 118, 0.65)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -170,7 +178,6 @@ export const ShareCardPage: React.FC = () => {
     ctx.lineTo(CARD_W - 260, 1052);
     ctx.stroke();
 
-    // Ceremony Date, Time & Venue
     ctx.fillStyle = '#2a1916';
     ctx.font = '700 32px "Cormorant Garamond", Georgia, serif';
     ctx.fillText(
@@ -195,12 +202,7 @@ export const ShareCardPage: React.FC = () => {
       1186,
     );
 
-    // Prominent Clickable Button inside Card (leaves clean space underneath for PDF link text)
-    const btnW = 670;
-    const btnH = 80;
-    const btnX = (CARD_W - btnW) / 2;
-    const btnY = 1205;
-
+    const { x: btnX, y: btnY, w: btnW, h: btnH } = BUTTON_RECT;
     const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY);
     btnGrad.addColorStop(0, '#2a1916');
     btnGrad.addColorStop(0.5, '#3b2521');
@@ -224,34 +226,69 @@ export const ShareCardPage: React.FC = () => {
     void drawCard();
   }, [drawCard]);
 
-  const handleDownloadPdf = useCallback(() => {
+  const generatePdfBlob = useCallback(async (): Promise<Blob | null> => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return null;
 
-    canvas.toBlob(
-      async (blob) => {
-        if (!blob) return;
-        const buf = await blob.arrayBuffer();
-        const pdfBlob = buildClickablePdfFromJpeg(
-          new Uint8Array(buf),
-          CARD_W,
-          CARD_H,
-          targetUrl,
-          { x: 205, y: 1205, w: 670, h: 80 },
-        );
-        const url = URL.createObjectURL(pdfBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Rumana-Zakaullah-Nikkah-Card.pdf';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      },
-      'image/jpeg',
-      0.92,
+    const jpgBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.92),
+    );
+    if (!jpgBlob) return null;
+
+    const buf = await jpgBlob.arrayBuffer();
+    return buildClickablePdfFromJpeg(
+      new Uint8Array(buf),
+      CARD_W,
+      CARD_H,
+      targetUrl,
+      BUTTON_RECT,
     );
   }, [targetUrl]);
+
+  const handleDownloadPdf = useCallback(async () => {
+    if (isBuildingPdf) return;
+    setIsBuildingPdf(true);
+    try {
+      const pdfBlob = await generatePdfBlob();
+      if (!pdfBlob) return;
+      const url = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Rumana-Zakaullah-Nikkah-Card.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } finally {
+      setIsBuildingPdf(false);
+    }
+  }, [generatePdfBlob, isBuildingPdf]);
+
+  const handleSharePdfOnMobile = useCallback(async () => {
+    if (isBuildingPdf) return;
+    setIsBuildingPdf(true);
+    try {
+      const pdfBlob = await generatePdfBlob();
+      if (!pdfBlob) return;
+      const pdfFile = new File([pdfBlob], 'Rumana-Zakaullah-Nikkah-Card.pdf', {
+        type: 'application/pdf',
+      });
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({
+          files: [pdfFile],
+          title: 'Rumana weds Zakaullah — Nikkah Invitation',
+          text: `Assalamu Alaikum! Tap to open our animated invitation: ${targetUrl}`,
+        });
+        return;
+      }
+      // Fallback to download if browser doesn't support file sharing
+      await handleDownloadPdf();
+    } catch {
+      // User cancelled share sheet
+    } finally {
+      setIsBuildingPdf(false);
+    }
+  }, [generatePdfBlob, handleDownloadPdf, isBuildingPdf, targetUrl]);
 
   const handleDownloadPng = useCallback(() => {
     const canvas = canvasRef.current;
@@ -264,16 +301,26 @@ export const ShareCardPage: React.FC = () => {
     document.body.removeChild(a);
   }, []);
 
+  const whatsAppText = useMemo(
+    () =>
+      `بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ\n*Assalamu Alaikum!*\n\nYou are warmly invited with your family to the *Nikkah Ceremony* of\n✨ *Rumana weds Zakaullah* ✨\n\n📅 *Date:* Saturday, 27 March 2027\n🕖 *Time & Dinner:* 07:00 PM Onwards\n📍 *Venue:* Garv Hotel & Resort, Near Bisar Talab, Gaya, Bihar\n\n💌 *Tap below to open your animated invitation & accept:*\n${targetUrl}`,
+    [targetUrl],
+  );
+
   const handleCopyWhatsAppText = useCallback(async () => {
-    const msg = `بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ\n*Assalamu Alaikum!*\n\nYou are warmly invited with your family to the *Nikkah Ceremony* of\n✨ *Rumana weds Zakaullah* ✨\n\n📅 *Date:* Saturday, 27 March 2027\n🕖 *Time & Dinner:* 07:00 PM Onwards\n📍 *Venue:* Garv Hotel & Resort, Near Bisar Talab, Gaya, Bihar\n\n💌 *Tap below to open your animated invitation & accept:*\n${targetUrl}`;
     try {
-      await navigator.clipboard.writeText(msg);
+      await navigator.clipboard.writeText(whatsAppText);
       setCopiedMsg(true);
       window.setTimeout(() => setCopiedMsg(false), 2200);
     } catch {
-      // Ignore clipboard permission failure
+      // Ignore clipboard failure
     }
-  }, [targetUrl]);
+  }, [whatsAppText]);
+
+  const whatsAppDeepLink = useMemo(
+    () => `https://wa.me/?text=${encodeURIComponent(whatsAppText)}`,
+    [whatsAppText],
+  );
 
   return (
     <div className="min-h-screen bg-onyx-luxury text-[#faf0e6] px-4 py-8">
@@ -293,7 +340,6 @@ export const ShareCardPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Card Preview */}
           <div className="lg:col-span-6 flex justify-center">
             <canvas
               ref={canvasRef}
@@ -303,14 +349,13 @@ export const ShareCardPage: React.FC = () => {
             />
           </div>
 
-          {/* Export Controls */}
           <div className="lg:col-span-6 rounded-3xl border border-[#c58976]/70 bg-cream-arch p-6 sm:p-8 text-[#2a1916] space-y-5 shadow-xl">
             <div>
               <h2 className="font-serif text-2xl font-bold text-[#2a1916]">
-                Send as Clickable Card on WhatsApp
+                Send on WhatsApp
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-[#5a3b32] leading-relaxed">
-                Send the <strong>Clickable PDF Card</strong> on WhatsApp: when guests open the PDF, both the <strong>“Click Here to Open Animated Invitation”</strong> button and the website link printed below it are clickable and launch your animated site directly.
+                The PDF includes a clickable button, a clickable card area, and the live URL printed underneath. <strong>Tip for Android WhatsApp:</strong> WhatsApp’s quick preview disables links inside PDFs—guests simply open the PDF in Google Drive / Chrome / Files (or tap the WhatsApp link preview below) to click through!
               </p>
             </div>
 
@@ -319,7 +364,7 @@ export const ShareCardPage: React.FC = () => {
                 htmlFor="invite-url"
                 className="block text-xs font-bold uppercase tracking-wider text-[#5a3b32]"
               >
-                Your Deployed Website Link (attached to the card button)
+                Your Deployed Website Link (attached to PDF &amp; WhatsApp message)
               </label>
               <input
                 id="invite-url"
@@ -331,22 +376,44 @@ export const ShareCardPage: React.FC = () => {
             </div>
 
             <div className="space-y-3 pt-1">
+              {canShareFiles && (
+                <button
+                  type="button"
+                  disabled={!isReady || isBuildingPdf}
+                  onClick={() => void handleSharePdfOnMobile()}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1d3b2d] px-6 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#fae0d4] shadow-lg hover:bg-[#254b39] disabled:opacity-50 cursor-pointer"
+                >
+                  <Send className="h-4 w-4" />
+                  <span>Share PDF Card Directly to WhatsApp</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                disabled={!isReady}
-                onClick={handleDownloadPdf}
+                disabled={!isReady || isBuildingPdf}
+                onClick={() => void handleDownloadPdf()}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#2a1916] px-6 py-3.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-[#fae0d4] shadow-lg hover:bg-[#3b2521] disabled:opacity-50 cursor-pointer"
               >
                 <FileText className="h-4 w-4 text-[#e7b9a7]" />
-                <span>Download Clickable PDF Card (Best for WhatsApp)</span>
+                <span>{isBuildingPdf ? 'Creating PDF…' : 'Download Clickable PDF Card'}</span>
                 <Download className="h-4 w-4" />
               </button>
+
+              <a
+                href={whatsAppDeepLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#8d4f3e] bg-[#fffaf5] px-6 py-3 text-xs sm:text-sm font-semibold text-[#6d3729] hover:bg-[#f2ded0]"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>Send Rich Card Link Directly on WhatsApp</span>
+              </a>
 
               <button
                 type="button"
                 disabled={!isReady}
                 onClick={handleDownloadPng}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#8d4f3e] bg-[#fffaf5] px-6 py-3 text-xs sm:text-sm font-semibold text-[#6d3729] hover:bg-[#f2ded0] disabled:opacity-50 cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#c58976] bg-[#fffaf5] px-6 py-3 text-xs sm:text-sm font-semibold text-[#2a1916] hover:bg-[#f2ded0] disabled:opacity-50 cursor-pointer"
               >
                 <ImageIcon className="h-4 w-4" />
                 <span>Download Card Image (PNG)</span>
@@ -354,19 +421,18 @@ export const ShareCardPage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={handleCopyWhatsAppText}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#c58976] bg-[#fffaf5] px-6 py-3 text-xs sm:text-sm font-semibold text-[#2a1916] hover:bg-[#f2ded0] cursor-pointer"
+                onClick={() => void handleCopyWhatsAppText()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#c58976]/60 bg-[#fffaf5] px-6 py-2.5 text-xs font-semibold text-[#5a3b32] hover:bg-[#f2ded0] cursor-pointer"
               >
                 {copiedMsg ? (
                   <>
                     <Check className="h-4 w-4 text-emerald-700" />
-                    <span>Copied WhatsApp Message + Link Preview!</span>
+                    <span>Copied WhatsApp Message + Link!</span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="h-4 w-4 text-[#7a3f30]" />
-                    <span>Copy WhatsApp Caption + Rich Preview Link</span>
                     <Copy className="h-3.5 w-3.5" />
+                    <span>Copy WhatsApp Caption + Link</span>
                   </>
                 )}
               </button>
