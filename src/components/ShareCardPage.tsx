@@ -195,18 +195,18 @@ export const ShareCardPage: React.FC = () => {
       1186,
     );
 
-    // Prominent Clickable Button inside Card
+    // Prominent Clickable Button inside Card (leaves clean space underneath for PDF link text)
     const btnW = 670;
-    const btnH = 84;
+    const btnH = 80;
     const btnX = (CARD_W - btnW) / 2;
-    const btnY = 1230;
+    const btnY = 1205;
 
     const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY);
     btnGrad.addColorStop(0, '#2a1916');
     btnGrad.addColorStop(0.5, '#3b2521');
     btnGrad.addColorStop(1, '#2a1916');
 
-    traceRoundedRect(ctx, btnX, btnY, btnW, btnH, 42);
+    traceRoundedRect(ctx, btnX, btnY, btnW, btnH, 40);
     ctx.fillStyle = btnGrad;
     ctx.fill();
     ctx.lineWidth = 3;
@@ -215,7 +215,7 @@ export const ShareCardPage: React.FC = () => {
 
     ctx.fillStyle = '#fae0d4';
     ctx.font = '700 26px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('Click Here to Open Animated Invitation  →', CARD_W / 2, btnY + 51);
+    ctx.fillText('Click Here to Open Animated Invitation  →', CARD_W / 2, btnY + 49);
 
     setIsReady(true);
   }, []);
@@ -237,6 +237,7 @@ export const ShareCardPage: React.FC = () => {
           CARD_W,
           CARD_H,
           targetUrl,
+          { x: 205, y: 1205, w: 670, h: 80 },
         );
         const url = URL.createObjectURL(pdfBlob);
         const a = document.createElement('a');
@@ -309,7 +310,7 @@ export const ShareCardPage: React.FC = () => {
                 Send as Clickable Card on WhatsApp
               </h2>
               <p className="mt-1.5 text-xs sm:text-sm text-[#5a3b32] leading-relaxed">
-                Send the **Clickable PDF Card** on WhatsApp: guests see this full card and tapping **“Click Here to Open Animated Invitation”** (or anywhere on the card) opens your animated website directly.
+                Send the <strong>Clickable PDF Card</strong> on WhatsApp: when guests open the PDF, both the <strong>“Click Here to Open Animated Invitation”</strong> button and the website link printed below it are clickable and launch your animated site directly.
               </p>
             </div>
 
