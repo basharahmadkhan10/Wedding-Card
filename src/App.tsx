@@ -33,6 +33,7 @@ export function App() {
 
     let rafId = 0;
     let lastTime = performance.now();
+    let pixelRemainder = 0;
 
     const step = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
@@ -40,7 +41,12 @@ export function App() {
 
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (window.scrollY < maxScroll - 2) {
-        window.scrollBy(0, 42 * dt);
+        pixelRemainder += 88 * dt;
+        const wholePx = Math.floor(pixelRemainder);
+        if (wholePx >= 1) {
+          pixelRemainder -= wholePx;
+          window.scrollBy({ top: wholePx, behavior: 'instant' as ScrollBehavior });
+        }
         rafId = window.requestAnimationFrame(step);
       } else {
         setIsStoryAutoPlaying(false);
@@ -50,7 +56,7 @@ export function App() {
     const startDelay = window.setTimeout(() => {
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(step);
-    }, 1800);
+    }, 900);
 
     const stopOnUserInput = () => setIsStoryAutoPlaying(false);
     window.addEventListener('wheel', stopOnUserInput, { passive: true, once: true });
@@ -63,6 +69,37 @@ export function App() {
       window.removeEventListener('touchstart', stopOnUserInput);
     };
   }, [stage, isStoryAutoPlaying]);
+
+  // Prevent text selection & copy/paste outside input fields
+  useEffect(() => {
+    const isEditable = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA';
+    };
+
+    const handleCopyOrCut = (e: ClipboardEvent) => {
+      if (!isEditable(e.target)) {
+        e.preventDefault();
+      }
+    };
+
+    const handleSelectStart = (e: Event) => {
+      if (!isEditable(e.target)) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('copy', handleCopyOrCut);
+    document.addEventListener('cut', handleCopyOrCut);
+    document.addEventListener('selectstart', handleSelectStart);
+
+    return () => {
+      document.removeEventListener('copy', handleCopyOrCut);
+      document.removeEventListener('cut', handleCopyOrCut);
+      document.removeEventListener('selectstart', handleSelectStart);
+    };
+  }, []);
 
   useEffect(() => {
     const names = `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`;
