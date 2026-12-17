@@ -19,7 +19,7 @@ export async function buildClickablePdfFromJpeg(
   imgWidth: number,
   imgHeight: number,
   targetUrl: string,
-  buttonRect: PdfButtonRect = { x: 205, y: 1205, w: 670, h: 80 },
+  buttonRect: PdfButtonRect = { x: 185, y: 1198, w: 710, h: 80 },
 ): Promise<Blob> {
   const pageW = 540;
   const scale = pageW / imgWidth;

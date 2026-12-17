@@ -14,7 +14,7 @@ import { buildClickablePdfFromJpeg } from '../utils/pdfCard';
 
 const CARD_W = 1080;
 const CARD_H = 1440;
-const BUTTON_RECT = { x: 205, y: 1205, w: 670, h: 80 };
+const BUTTON_RECT = { x: 185, y: 1198, w: 710, h: 80 };
 
 function traceRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -174,33 +174,17 @@ export const ShareCardPage: React.FC = () => {
     ctx.strokeStyle = 'rgba(197, 137, 118, 0.65)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(260, 1052);
-    ctx.lineTo(CARD_W - 260, 1052);
+    ctx.moveTo(260, 1054);
+    ctx.lineTo(CARD_W - 260, 1054);
     ctx.stroke();
 
     ctx.fillStyle = '#2a1916';
-    ctx.font = '700 32px "Cormorant Garamond", Georgia, serif';
-    ctx.fillText(
-      `${BARAT_WEDDING.event.title.en}  ·  ${BARAT_WEDDING.event.displayDate.en}`,
-      CARD_W / 2,
-      1102,
-    );
-
-    ctx.fillStyle = '#5a3b32';
-    ctx.font = '600 25px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText(
-      `${BARAT_WEDDING.event.displayTime.en}  |  ${BARAT_WEDDING.event.dinnerTime.en}`,
-      CARD_W / 2,
-      1145,
-    );
+    ctx.font = '700 34px "Cormorant Garamond", Georgia, serif';
+    ctx.fillText(BARAT_WEDDING.event.title.en, CARD_W / 2, 1108);
 
     ctx.fillStyle = '#7a3f30';
-    ctx.font = '600 24px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText(
-      `${BARAT_WEDDING.event.venueName.en}, ${BARAT_WEDDING.event.venueAddress.en}`,
-      CARD_W / 2,
-      1186,
-    );
+    ctx.font = '600 23px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Tap below to reveal Date, Venue Map & Full Details', CARD_W / 2, 1154);
 
     const { x: btnX, y: btnY, w: btnW, h: btnH } = BUTTON_RECT;
     const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX + btnW, btnY);
@@ -216,8 +200,8 @@ export const ShareCardPage: React.FC = () => {
     ctx.stroke();
 
     ctx.fillStyle = '#fae0d4';
-    ctx.font = '700 26px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('Click Here to Open Animated Invitation  →', CARD_W / 2, btnY + 49);
+    ctx.font = '700 25px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText('Open Invitation, Timing & Venue  →', CARD_W / 2, btnY + 49);
 
     setIsReady(true);
   }, []);
@@ -303,7 +287,7 @@ export const ShareCardPage: React.FC = () => {
 
   const whatsAppText = useMemo(
     () =>
-      `بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ\n*Assalamu Alaikum!*\n\nYou are warmly invited with your family to the *Nikkah Ceremony* of\n✨ *Rumana weds Zakaullah* ✨\n\n📅 *Date:* Saturday, 27 March 2027\n🕖 *Time & Dinner:* 07:00 PM Onwards\n📍 *Venue:* Garv Hotel & Resort, Near Bisar Talab, Gaya, Bihar\n\n💌 *Tap below to open your animated invitation & accept:*\n${targetUrl}`,
+      `بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ\n*Assalamu Alaikum!*\n\nYou are warmly invited with your family to the *Nikkah Ceremony* of\n✨ *Rumana weds Zakaullah* ✨\n\n💌 *Tap the link below to reveal Date, Timing, Venue Map & accept your invitation:*\n${targetUrl}`,
     [targetUrl],
   );
 
