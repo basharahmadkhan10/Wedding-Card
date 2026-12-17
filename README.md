@@ -1,4 +1,4 @@
-# Digital Barat Wedding Invitation — Rumana & Zakaullah
+# Digital Barat Wedding Invitation 
 
 Interactive GSAP-animated digital Muslim Barat wedding invitation with English & Urdu (`EN | اردو`) support, slowed-and-reverb Nasheed audio, Gaya (Bihar) Google Map integration, Google Calendar & `.ics` reminders, and MongoDB Atlas guest acceptance + blessings counter.
 
