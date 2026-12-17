@@ -136,12 +136,6 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang,
           >
             {UI_COPY.accept.heading[lang]}
           </h2>
-          <p
-            dir={lang === 'ur' ? 'rtl' : 'ltr'}
-            className={`mt-1 text-xs sm:text-sm text-[#f3dfd3]/85 ${lang === 'ur' ? 'urdu-text' : ''}`}
-          >
-            {UI_COPY.accept.subtitle[lang]}
-          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -4,7 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import confetti from 'canvas-confetti';
 import { CalendarHeart, Eye, Heart, MoonStar, Sparkles } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
-import { InteractiveGuideHint } from './InteractiveGuideHint';
 import { FloralCandlesBase } from './IslamicMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -222,7 +221,7 @@ const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = memo(
         className="px-4 py-8 sm:py-10"
       >
         <div className="mx-auto max-w-5xl">
-          <div className="text-center mb-6">
+          <div className="text-center mb-7">
             <h2
               dir={lang === 'ur' ? 'rtl' : 'ltr'}
               className={`gold-foil-text-light ${
@@ -231,19 +230,6 @@ const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = memo(
             >
               {UI_COPY.saveDate.heading[lang]}
             </h2>
-
-            <div className="mt-3">
-              <InteractiveGuideHint
-                text={
-                  !isRevealed
-                    ? UI_COPY.saveDate.storyPausedHint[lang]
-                    : UI_COPY.saveDate.hijriSwitchHint[lang]
-                }
-                lang={lang}
-                variant="dark"
-                className={!isRevealed && isWaitingForTap ? 'ring-2 ring-[#fae0d4]/70' : ''}
-              />
-            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">

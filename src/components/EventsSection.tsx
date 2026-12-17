@@ -4,7 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CalendarPlus, Clock, MapPin, Shirt, Sparkles, Utensils } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
 import { buildGoogleCalendarUrl, downloadBaratIcs } from '../utils/calendar';
-import { InteractiveGuideHint } from './InteractiveGuideHint';
 import { CoupleGoldCrest, FloralCandlesBase } from './IslamicMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -159,35 +158,32 @@ export const EventsSection: React.FC<EventsSectionProps> = memo(({ config, lang 
             </div>
           </div>
 
-          <div className="mt-7 flex flex-col items-center gap-3">
-            <InteractiveGuideHint text={UI_COPY.program.guideTip[lang]} lang={lang} variant="dark" />
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <a
-                href="#venue-map"
-                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#b57360] via-[#f5d5c6] to-[#a96754] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#1b1211] hover:brightness-105 transition-all"
-              >
-                <MapPin className="h-4 w-4" />
-                <span>{UI_COPY.program.viewMap[lang]}</span>
-              </a>
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="#venue-map"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#b57360] via-[#f5d5c6] to-[#a96754] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#1b1211] hover:brightness-105 transition-all"
+            >
+              <MapPin className="h-4 w-4" />
+              <span>{UI_COPY.program.viewMap[lang]}</span>
+            </a>
 
-              <a
-                href={googleCalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-[#c58976]/70 bg-[#251917] px-5 py-2.5 text-xs font-semibold text-[#fae0d4] hover:bg-[#31211f] transition-colors"
-              >
-                <CalendarPlus className="h-4 w-4" />
-                <span>{UI_COPY.program.googleCal[lang]}</span>
-              </a>
+            <a
+              href={googleCalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#c58976]/70 bg-[#251917] px-5 py-2.5 text-xs font-semibold text-[#fae0d4] hover:bg-[#31211f] transition-colors"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              <span>{UI_COPY.program.googleCal[lang]}</span>
+            </a>
 
-              <button
-                type="button"
-                onClick={handleDownloadIcs}
-                className="inline-flex items-center gap-2 rounded-full border border-[#c58976]/50 px-4 py-2.5 text-xs font-medium text-[#f3dfd3] hover:border-[#fae0d4] hover:text-white transition-colors cursor-pointer"
-              >
-                {UI_COPY.program.appleIcs[lang]}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleDownloadIcs}
+              className="inline-flex items-center gap-2 rounded-full border border-[#c58976]/50 px-4 py-2.5 text-xs font-medium text-[#f3dfd3] hover:border-[#fae0d4] hover:text-white transition-colors cursor-pointer"
+            >
+              {UI_COPY.program.appleIcs[lang]}
+            </button>
           </div>
 
           <div className="mt-7">

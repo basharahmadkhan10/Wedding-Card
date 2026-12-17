@@ -4,7 +4,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, BellRing, CalendarCheck2, Download, ExternalLink } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
 import { buildGoogleCalendarUrl, downloadBaratIcs } from '../utils/calendar';
-import { InteractiveGuideHint } from './InteractiveGuideHint';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -110,14 +109,6 @@ export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = m
               >
                 {UI_COPY.calendar.desc[lang]}
               </p>
-              <div className="mt-4">
-                <InteractiveGuideHint
-                  text={isWaitingForTap ? UI_COPY.calendar.storyPauseHint[lang] : UI_COPY.calendar.guideTip[lang]}
-                  lang={lang}
-                  variant="dark"
-                  className={isWaitingForTap ? 'ring-2 ring-[#fae0d4]/60' : ''}
-                />
-              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">

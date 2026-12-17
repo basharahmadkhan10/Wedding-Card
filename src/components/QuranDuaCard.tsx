@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Heart, Sparkles } from 'lucide-react';
 import { UI_COPY, type Language } from '../data/weddingData';
-import { InteractiveGuideHint } from './InteractiveGuideHint';
 import { OrnamentalDivider } from './IslamicMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -149,16 +148,7 @@ export const QuranDuaCard: React.FC<QuranDuaCardProps> = memo(
             {UI_COPY.quran.duaTranslation[lang]}
           </p>
 
-          <div className="mt-6 flex flex-col items-center gap-3">
-            {(!hasBlessed || isWaitingForTap) && (
-              <InteractiveGuideHint
-                text={UI_COPY.quran.ameenStoryHint[lang]}
-                lang={lang}
-                variant="dark"
-                className={isWaitingForTap ? 'ring-2 ring-[#fae0d4]/60' : ''}
-              />
-            )}
-
+          <div className="mt-7 flex flex-col items-center">
             <div className="relative">
               <button
                 ref={ameenBtnRef}
