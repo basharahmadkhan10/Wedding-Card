@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#10231c" />
+  <circle cx="32" cy="32" r="24" fill="none" stroke="#d4af63" stroke-width="2" />
+  <path
+    d="M36 18a14 14 0 1 0 10 23.8A11.5 11.5 0 0 1 36 18z"
+    fill="#d4af63"
+  />
+  <polygon points="44,21 45.8,24.8 50,25.4 47,28.3 47.7,32.4 44,30.5 40.3,32.4 41,28.3 38,25.4 42.2,24.8" fill="#f3e9d8" />
+</svg>

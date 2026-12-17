@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-arabic: "Amiri", "Traditional Arabic", serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Amiri", serif;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-script: "Great Vibes", cursive;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #140e0d;
+    color: #faf0e6;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e4b39d;
+    outline-offset: 3px;
+  }
+}
+
+/* Warm Obsidian Espresso backdrop with soft rose-gold ambient glow */
+.bg-onyx-luxury {
+  background-color: #140e0d;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(212, 152, 130, 0.16), transparent 70%),
+    radial-gradient(circle at 20% 25%, rgba(235, 189, 169, 0.07) 0%, transparent 45%),
+    radial-gradient(circle at 80% 75%, rgba(197, 137, 118, 0.08) 0%, transparent 50%);
+}
+
+/* Warm Champagne Silk Cream Arch Card */
+.bg-cream-arch {
+  background: linear-gradient(180deg, #fcf5ee 0%, #f6e8da 54%, #ecd6c3 100%);
+}
+
+/* High-legibility deep rose-gold bronze text on cream backgrounds */
+.gold-foil-text {
+  display: inline-block;
+  padding-inline: 0.14em;
+  background: linear-gradient(135deg, #6d3729 0%, #9f5c49 42%, #c58976 58%, #7a3f30 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* High-legibility luminous rose-gold text on dark espresso backgrounds */
+.gold-foil-text-light {
+  display: inline-block;
+  padding-inline: 0.14em;
+  background: linear-gradient(135deg, #d89f8a 0%, #fae0d4 50%, #cc8d78 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Urdu Nastaliq line-height breathing room */
+.urdu-text {
+  font-family: var(--font-urdu);
+  line-height: 2.1;
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
