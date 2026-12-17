@@ -19,12 +19,14 @@ const STORY_CHAPTERS: StoryChapter[] = [
 interface StoryPlayerBarProps {
   lang: Language;
   isAutoPlaying: boolean;
+  isWaitingForTap?: boolean;
   onToggleAutoPlay: () => void;
 }
 
 export const StoryPlayerBar: React.FC<StoryPlayerBarProps> = ({
   lang,
   isAutoPlaying,
+  isWaitingForTap = false,
   onToggleAutoPlay,
 }) => {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -64,13 +66,17 @@ export const StoryPlayerBar: React.FC<StoryPlayerBarProps> = ({
       >
         {isAutoPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
         <span className="hidden sm:inline">
-          {isAutoPlaying
+          {isWaitingForTap
             ? lang === 'ur'
-              ? 'روکیں'
-              : 'Pause'
-            : lang === 'ur'
-              ? 'چلائیں'
-              : 'Play Story'}
+              ? 'مہر پر ٹیپ کریں'
+              : 'Tap Date Seal'
+            : isAutoPlaying
+              ? lang === 'ur'
+                ? 'روکیں'
+                : 'Pause'
+              : lang === 'ur'
+                ? 'چلائیں'
+                : 'Play Story'}
         </span>
       </button>
 

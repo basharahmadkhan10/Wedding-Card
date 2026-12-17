@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Check, Copy, ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
+import { InteractiveGuideHint } from './InteractiveGuideHint';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -111,35 +112,38 @@ export const VenueMapSection: React.FC<VenueMapSectionProps> = ({ config, lang }
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href={config.event.mapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex flex-1 min-w-[160px] items-center justify-center gap-2 rounded-full bg-[#2a1916] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#fae0d4] shadow-md hover:bg-[#3b2521] transition-colors"
-              >
-                <Navigation className="h-4 w-4 text-[#e7b9a7]" />
-                <span>{UI_COPY.map.openMaps[lang]}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+            <div className="mt-6 space-y-3">
+              <InteractiveGuideHint text={UI_COPY.map.guideTip[lang]} lang={lang} variant="light" />
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href={config.event.mapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex flex-1 min-w-[160px] items-center justify-center gap-2 rounded-full bg-[#2a1916] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#fae0d4] shadow-md hover:bg-[#3b2521] transition-colors"
+                >
+                  <Navigation className="h-4 w-4 text-[#e7b9a7]" />
+                  <span>{UI_COPY.map.openMaps[lang]}</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
 
-              <button
-                type="button"
-                onClick={handleCopyAddress}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#8d4f3e]/65 bg-[#fffaf5] px-4 py-3 text-xs font-semibold text-[#6d3729] hover:bg-[#f2ded0] transition-colors cursor-pointer"
-              >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4 text-emerald-700" />
-                    <span>{UI_COPY.map.copied[lang]}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" />
-                    <span>{UI_COPY.map.copyAddr[lang]}</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleCopyAddress}
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#8d4f3e]/65 bg-[#fffaf5] px-4 py-3 text-xs font-semibold text-[#6d3729] hover:bg-[#f2ded0] transition-colors cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-700" />
+                      <span>{UI_COPY.map.copied[lang]}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" />
+                      <span>{UI_COPY.map.copyAddr[lang]}</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 

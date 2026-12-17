@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { BellRing, CalendarCheck2, Download, ExternalLink } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
 import { buildGoogleCalendarUrl, downloadBaratIcs } from '../utils/calendar';
+import { InteractiveGuideHint } from './InteractiveGuideHint';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -69,6 +70,9 @@ export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = (
             >
               {UI_COPY.calendar.desc[lang]}
             </p>
+            <div className="mt-4">
+              <InteractiveGuideHint text={UI_COPY.calendar.guideTip[lang]} lang={lang} variant="dark" />
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
@@ -76,7 +80,7 @@ export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = (
               href={buildGoogleCalendarUrl(config.event, coupleLabel, lang)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#b57360] via-[#f5d5c6] to-[#a96754] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#1b1211] shadow-lg hover:brightness-105 transition-all"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#b57360] via-[#f5d5c6] to-[#a96754] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#1b1211] shadow-[0_0_24px_rgba(231,185,167,0.35)] hover:brightness-105 transition-all"
             >
               <CalendarCheck2 className="h-4 w-4" />
               <span>{UI_COPY.calendar.googleBtn[lang]}</span>

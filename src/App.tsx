@@ -22,14 +22,16 @@ export function App() {
   const [stage, setStage] = useState<ExperienceStage>('preloader');
   const [lang, setLang] = useState<Language>('en');
   const [isStoryAutoPlaying, setIsStoryAutoPlaying] = useState(true);
+  const [isDateRevealed, setIsDateRevealed] = useState(false);
+  const [isWaitingAtDate, setIsWaitingAtDate] = useState(false);
 
   const { isPlaying, isUsingFallbackAmbient, startAudio, toggleAudio } = useNasheedAudio(
     BARAT_WEDDING.nasheedAudioPath,
   );
 
-  // Movie-style gentle story auto-scroll (pauses immediately if user wheels/touches/interacts)
+  // Movie-style gentle story auto-scroll: pauses at Save the Date until user taps the Gold Seal
   useEffect(() => {
-    if (stage !== 'invitation' || !isStoryAutoPlaying) return;
+    if (stage !== 'invitation' || !isStoryAutoPlaying || isWaitingAtDate) return;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -38,6 +40,19 @@ export function App() {
     const step = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
+
+      // Pause cleanly at #save-the-date until the guest taps the Gold Seal to unveil the date
+      if (!isDateRevealed) {
+        const saveDateEl = document.getElementById('save-the-date');
+        if (saveDateEl) {
+          const stopY = Math.max(0, saveDateEl.offsetTop - 24);
+          const passedEndY = saveDateEl.offsetTop + saveDateEl.offsetHeight * 0.65;
+          if (window.scrollY >= stopY && window.scrollY < passedEndY) {
+            setIsWaitingAtDate(true);
+            return;
+          }
+        }
+      }
 
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (window.scrollY < maxScroll - 2) {
@@ -56,9 +71,12 @@ export function App() {
     const startDelay = window.setTimeout(() => {
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(step);
-    }, 900);
+    }, isDateRevealed ? 300 : 900);
 
-    const stopOnUserInput = () => setIsStoryAutoPlaying(false);
+    const stopOnUserInput = () => {
+      setIsWaitingAtDate(false);
+      setIsStoryAutoPlaying(false);
+    };
     window.addEventListener('wheel', stopOnUserInput, { passive: true, once: true });
     window.addEventListener('touchstart', stopOnUserInput, { passive: true, once: true });
 
@@ -68,7 +86,16 @@ export function App() {
       window.removeEventListener('wheel', stopOnUserInput);
       window.removeEventListener('touchstart', stopOnUserInput);
     };
-  }, [stage, isStoryAutoPlaying]);
+  }, [stage, isStoryAutoPlaying, isWaitingAtDate, isDateRevealed]);
+
+  const handleDateRevealed = () => {
+    setIsDateRevealed(true);
+    if (isWaitingAtDate) {
+      window.setTimeout(() => {
+        setIsWaitingAtDate(false);
+      }, 1600);
+    }
+  };
 
   // Prevent text selection & copy/paste outside input fields
   useEffect(() => {
@@ -111,12 +138,14 @@ export function App() {
   }, [lang]);
 
   const handleOpenComplete = () => {
+    setIsWaitingAtDate(false);
     setIsStoryAutoPlaying(true);
     setStage('invitation');
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleReplayEnvelope = () => {
+    setIsWaitingAtDate(false);
     setIsStoryAutoPlaying(false);
     setStage('envelope');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -159,7 +188,13 @@ export function App() {
 
           <main id="main-content" className="space-y-4 sm:space-y-6">
             <QuranDuaCard lang={lang} />
-            <SaveTheDateSection config={BARAT_WEDDING} lang={lang} />
+            <SaveTheDateSection
+              config={BARAT_WEDDING}
+              lang={lang}
+              isRevealed={isDateRevealed}
+              isWaitingForTap={isWaitingAtDate}
+              onReveal={handleDateRevealed}
+            />
             <EventsSection config={BARAT_WEDDING} lang={lang} />
             <VenueMapSection config={BARAT_WEDDING} lang={lang} />
             <CalendarReminderSection config={BARAT_WEDDING} lang={lang} />
@@ -218,8 +253,12 @@ export function App() {
       {stage === 'invitation' && (
         <StoryPlayerBar
           lang={lang}
-          isAutoPlaying={isStoryAutoPlaying}
-          onToggleAutoPlay={() => setIsStoryAutoPlaying((prev) => !prev)}
+          isAutoPlaying={isStoryAutoPlaying && !isWaitingAtDate}
+          isWaitingForTap={isWaitingAtDate}
+          onToggleAutoPlay={() => {
+            setIsWaitingAtDate(false);
+            setIsStoryAutoPlaying((prev) => !prev);
+          }}
         />
       )}
 

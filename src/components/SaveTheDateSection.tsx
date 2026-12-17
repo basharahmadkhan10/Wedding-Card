@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import confetti from 'canvas-confetti';
 import { CalendarHeart, Eye, Heart, MoonStar, Sparkles } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
+import { InteractiveGuideHint } from './InteractiveGuideHint';
 import { FloralCandlesBase } from './IslamicMotifs';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -11,6 +12,9 @@ gsap.registerPlugin(ScrollTrigger);
 interface SaveTheDateSectionProps {
   config: BaratWeddingConfig;
   lang: Language;
+  isRevealed: boolean;
+  isWaitingForTap: boolean;
+  onReveal: () => void;
 }
 
 interface TimeRemaining {
@@ -38,11 +42,18 @@ function calculateTimeRemaining(targetDateISO: string, targetTime: string): Time
   };
 }
 
-export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({ config, lang }) => {
+export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({
+  config,
+  lang,
+  isRevealed,
+  isWaitingForTap,
+  onReveal,
+}) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const revealedCardRef = useRef<HTMLDivElement | null>(null);
+  const sealButtonRef = useRef<HTMLButtonElement | null>(null);
+  const rippleRingRef = useRef<HTMLSpanElement | null>(null);
 
-  const [revealed, setRevealed] = useState(false);
   const [calendarFormat, setCalendarFormat] = useState<'gregorian' | 'hijri'>('gregorian');
   const [countdown, setCountdown] = useState<TimeRemaining>(() =>
     calculateTimeRemaining(config.event.dateISO, config.event.startTime),
@@ -80,14 +91,41 @@ export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({ config, 
     return () => ctx.revert();
   }, []);
 
+  // Pulsing beacon ring around the Gold Seal while waiting for the guest to tap
   useEffect(() => {
-    if (!revealed || !revealedCardRef.current) return;
+    if (isRevealed) return;
+
+    const ctx = gsap.context(() => {
+      gsap.to(rippleRingRef.current, {
+        scale: isWaitingForTap ? 1.55 : 1.35,
+        opacity: 0,
+        duration: isWaitingForTap ? 1.15 : 1.6,
+        repeat: -1,
+        ease: 'power2.out',
+        force3D: true,
+      });
+
+      gsap.to(sealButtonRef.current, {
+        scale: isWaitingForTap ? 1.09 : 1.04,
+        duration: isWaitingForTap ? 0.75 : 1.2,
+        repeat: -1,
+        yoyo: true,
+        ease: 'sine.inOut',
+        force3D: true,
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [isRevealed, isWaitingForTap]);
+
+  useEffect(() => {
+    if (!isRevealed || !revealedCardRef.current) return;
     gsap.fromTo(
       revealedCardRef.current,
       { scale: 0.88, opacity: 0 },
       { scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.6)', force3D: true },
     );
-  }, [revealed, calendarFormat]);
+  }, [isRevealed, calendarFormat]);
 
   const calendarMeta = useMemo(() => {
     const [yearStr, monthStr, dayStr] = config.event.dateISO.split('-');
@@ -107,12 +145,12 @@ export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({ config, 
   }, [config.event.dateISO]);
 
   const handleRevealDate = () => {
-    if (revealed) return;
-    setRevealed(true);
+    if (isRevealed) return;
+    onReveal();
     confetti({
-      particleCount: 40,
-      spread: 58,
-      origin: { y: 0.6 },
+      particleCount: 46,
+      spread: 64,
+      origin: { y: 0.58 },
       colors: ['#c58976', '#fae0d4', '#2a1916'],
     });
   };
@@ -127,7 +165,7 @@ export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({ config, 
       className="px-4 py-8 sm:py-10"
     >
       <div className="mx-auto max-w-5xl">
-        <div className="text-center mb-7">
+        <div className="text-center mb-6">
           <h2
             dir={lang === 'ur' ? 'rtl' : 'ltr'}
             className={`gold-foil-text-light ${
@@ -136,11 +174,37 @@ export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({ config, 
           >
             {UI_COPY.saveDate.heading[lang]}
           </h2>
+
+          {/* Dynamic Guide Hint: highlights waiting state if Story paused here */}
+          {!isRevealed ? (
+            <div className="mt-3">
+              <InteractiveGuideHint
+                text={UI_COPY.saveDate.storyPausedHint[lang]}
+                lang={lang}
+                variant="dark"
+                className={isWaitingForTap ? 'ring-2 ring-[#fae0d4]/70' : ''}
+              />
+            </div>
+          ) : (
+            <div className="mt-3">
+              <InteractiveGuideHint
+                text={UI_COPY.saveDate.hijriSwitchHint[lang]}
+                lang={lang}
+                variant="dark"
+              />
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
           {/* Left: Champagne Silk Arch Date Reveal */}
-          <div className="save-date-card rounded-3xl border border-[#c58976]/75 bg-cream-arch p-6 sm:p-7 text-[#2a1916] shadow-lg flex flex-col items-center justify-between text-center">
+          <div
+            className={`save-date-card rounded-3xl border bg-cream-arch p-6 sm:p-7 text-[#2a1916] shadow-lg flex flex-col items-center justify-between text-center transition-shadow ${
+              isWaitingForTap && !isRevealed
+                ? 'border-[#fae0d4] ring-2 ring-[#c58976]/80 shadow-[0_0_40px_rgba(231,185,167,0.3)]'
+                : 'border-[#c58976]/75'
+            }`}
+          >
             <div className="w-full flex items-center justify-between mb-3">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#7a3f30]">
                 <CalendarHeart className="h-4 w-4" />
@@ -180,15 +244,23 @@ export const SaveTheDateSection: React.FC<SaveTheDateSectionProps> = ({ config, 
             </div>
 
             <div className="relative w-60 sm:w-68 rounded-t-[135px] rounded-b-2xl border border-[#c58976] bg-[#fffaf5]/90 px-6 py-8 my-2">
-              {!revealed ? (
+              {!isRevealed ? (
                 <button
+                  ref={sealButtonRef}
                   type="button"
                   onClick={handleRevealDate}
                   aria-label={UI_COPY.saveDate.tapRevealTitle[lang]}
-                  className="group flex flex-col items-center justify-center w-full py-3 text-center cursor-pointer"
+                  className="group relative flex flex-col items-center justify-center w-full py-3 text-center cursor-pointer will-change-transform"
                 >
-                  <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#fae0d4] via-[#c58976] to-[#7a3f30] text-[#2a1916] shadow-lg group-hover:scale-105 transition-transform">
-                    <Eye className="h-7 w-7" />
+                  <span className="relative flex h-16 w-16 items-center justify-center">
+                    <span
+                      ref={rippleRingRef}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full border-2 border-[#c58976]"
+                    />
+                    <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#fae0d4] via-[#c58976] to-[#7a3f30] text-[#2a1916] shadow-lg">
+                      <Eye className="h-7 w-7" />
+                    </span>
                   </span>
                   <span
                     dir={lang === 'ur' ? 'rtl' : 'ltr'}

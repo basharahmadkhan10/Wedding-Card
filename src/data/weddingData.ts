@@ -196,6 +196,14 @@ export const UI_COPY = {
     heading: { en: 'Save the Date', ur: 'محفوظِ تاریخ' },
     tapRevealTitle: { en: 'Tap Gold Seal to Unveil', ur: 'تاریخ دیکھنے کے لیے ٹیپ کریں' },
     tapRevealSub: { en: 'Reveal Barat date & Hijri calendar', ur: 'برات اور ہجری تاریخ دیکھیں' },
+    storyPausedHint: {
+      en: 'Tap the Rose-Gold Seal below to reveal the date & continue the story',
+      ur: 'تاریخ دیکھنے اور کہانی جاری رکھنے کے لیے سنہری مہر پر ٹیپ کریں',
+    },
+    hijriSwitchHint: {
+      en: 'Tip: Switch between Gregorian & Hijri dates',
+      ur: 'اشارہ: عیسوی یا ہجری تاریخ تبدیل کر کے دیکھیں',
+    },
     gregorian: { en: 'Gregorian', ur: 'عیسوی' },
     hijri: { en: 'Hijri', ur: 'ہجری' },
     countdownTitle: { en: 'Countdown to Barat', ur: 'برات میں باقی وقت' },
@@ -206,6 +214,10 @@ export const UI_COPY = {
   },
   program: {
     heading: { en: 'Ceremony Details', ur: 'تقریب کی تفصیلات' },
+    guideTip: {
+      en: 'Tap below to open the venue map or save this event to your phone calendar',
+      ur: 'مقام کا نقشہ کھولنے یا کیلنڈر میں محفوظ کرنے کے لیے نیچے دیے گئے بٹن دبائیں',
+    },
     attireLabel: { en: 'Attire', ur: 'لباس' },
     viewMap: { en: 'Venue Map', ur: 'نقشہ دیکھیں' },
     googleCal: { en: 'Google Calendar', ur: 'گوگل کیلنڈر' },
@@ -213,6 +225,10 @@ export const UI_COPY = {
   },
   map: {
     heading: { en: 'Barat Venue & Map', ur: 'برات ہال اور گوگل میپ' },
+    guideTip: {
+      en: 'Tap Open in Google Maps for live GPS directions on your phone',
+      ur: 'فون پر لائیو راستہ دیکھنے کے لیے گوگل میپس میں کھولیں پر ٹیپ کریں',
+    },
     dateLabel: { en: 'Date', ur: 'تاریخ' },
     timeLabel: { en: 'Time', ur: 'وقت' },
     dinnerLabel: { en: 'Dinner', ur: 'ضیافتِ طعام' },
@@ -223,6 +239,10 @@ export const UI_COPY = {
   calendar: {
     badge: { en: 'Automatic Reminders Included', ur: 'خودکار یاددہانی شامل ہے' },
     heading: { en: 'Save Barat to Calendar', ur: 'کیلنڈر میں برات محفوظ کریں' },
+    guideTip: {
+      en: 'Save once so your phone reminds you 1 day & 2 hours before the Barat',
+      ur: 'ایک بار محفوظ کریں تاکہ فون برات سے 1 دن اور 2 گھنٹے پہلے خود یاد دلائے',
+    },
     desc: {
       en: 'Add the Barat directly to Google Calendar or download an .ics reminder (with 1-day & 2-hour alerts).',
       ur: 'برات کو گوگل کیلنڈر میں شامل کریں یا یاددہانی (.ics) ڈاؤن لوڈ کریں۔',
