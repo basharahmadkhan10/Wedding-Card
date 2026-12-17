@@ -132,8 +132,8 @@ export const UI_COPY = {
         ur: 'شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے',
       },
       {
-        en: 'Preparing Your Royal Barat Invitation…',
-        ur: 'آپ کا شاہی دعوت نامہ برات تیار ہو رہا ہے…',
+        en: 'Preparing Your Royal Nikkah Invitation…',
+        ur: 'آپ کا شاہی دعوت نامہ نکاح تیار ہو رہا ہے…',
       },
     ],
     skip: {
@@ -143,8 +143,8 @@ export const UI_COPY = {
   },
   envelope: {
     badge: {
-      en: 'Barat Invitation',
-      ur: 'دعوت نامہ برات',
+      en: 'Nikkah Invitation',
+      ur: 'دعوت نامہ نکاح',
     },
     headline: {
       en: 'You are Invited with Family',
@@ -199,7 +199,7 @@ export const UI_COPY = {
   saveDate: {
     heading: { en: 'Save the Date', ur: 'محفوظِ تاریخ' },
     tapRevealTitle: { en: 'Tap Gold Seal to Unveil', ur: 'تاریخ دیکھنے کے لیے ٹیپ کریں' },
-    tapRevealSub: { en: 'Reveal Barat date & Hijri calendar', ur: 'برات اور ہجری تاریخ دیکھیں' },
+    tapRevealSub: { en: 'Reveal Nikkah date & Hijri calendar', ur: 'نکاح اور ہجری تاریخ دیکھیں' },
     storyPausedHint: {
       en: 'Tap the Rose-Gold Seal below to reveal the date & continue the story',
       ur: 'تاریخ دیکھنے اور کہانی جاری رکھنے کے لیے سنہری مہر پر ٹیپ کریں',
@@ -210,7 +210,7 @@ export const UI_COPY = {
     },
     gregorian: { en: 'Gregorian', ur: 'عیسوی' },
     hijri: { en: 'Hijri', ur: 'ہجری' },
-    countdownTitle: { en: 'Countdown to Barat', ur: 'برات میں باقی وقت' },
+    countdownTitle: { en: 'Countdown to Nikkah', ur: 'نکاح میں باقی وقت' },
     days: { en: 'Days', ur: 'دن' },
     hours: { en: 'Hours', ur: 'گھنٹے' },
     mins: { en: 'Mins', ur: 'منٹ' },
@@ -228,15 +228,7 @@ export const UI_COPY = {
     appleIcs: { en: 'Apple / .ics', ur: 'ایپل / کیلنڈر' },
   },
   map: {
-    heading: { en: 'Barat Venue & Map', ur: 'برات ہال اور گوگل میپ' },
-    guideTip: {
-      en: 'Tap Open in Google Maps for live GPS directions on your phone',
-      ur: 'فون پر لائیو راستہ دیکھنے کے لیے گوگل میپس میں کھولیں پر ٹیپ کریں',
-    },
-    story5sHint: {
-      en: 'Taking a quick look at the Gaya venue map — story continues in 5s',
-      ur: 'مقام کا نقشہ دیکھیں — کہانی 5 سیکنڈ میں خود آگے بڑھے گی',
-    },
+    heading: { en: 'Nikkah Venue & Map', ur: 'نکاح ہال اور گوگل میپ' },
     dateLabel: { en: 'Date', ur: 'تاریخ' },
     timeLabel: { en: 'Time', ur: 'وقت' },
     dinnerLabel: { en: 'Dinner', ur: 'ضیافتِ طعام' },
@@ -246,22 +238,14 @@ export const UI_COPY = {
   },
   calendar: {
     badge: { en: 'Automatic Reminders Included', ur: 'خودکار یاددہانی شامل ہے' },
-    heading: { en: 'Save Barat to Calendar', ur: 'کیلنڈر میں برات محفوظ کریں' },
-    guideTip: {
-      en: 'Save once so your phone reminds you 1 day & 2 hours before the Barat',
-      ur: 'ایک بار محفوظ کریں تاکہ فون برات سے 1 دن اور 2 گھنٹے پہلے خود یاد دلائے',
-    },
-    storyPauseHint: {
-      en: 'Tap Google Calendar or Download .ics to save reminder & continue',
-      ur: 'یاددہانی محفوظ کرنے اور آگے بڑھنے کے لیے کیلنڈر بٹن پر ٹیپ کریں',
-    },
+    heading: { en: 'Save Nikkah to Calendar', ur: 'کیلنڈر میں نکاح محفوظ کریں' },
     skipStep: {
       en: 'Continue Story',
       ur: 'آگے بڑھیں',
     },
     desc: {
-      en: 'Add the Barat directly to Google Calendar or download an .ics reminder (with 1-day & 2-hour alerts).',
-      ur: 'برات کو گوگل کیلنڈر میں شامل کریں یا یاددہانی (.ics) ڈاؤن لوڈ کریں۔',
+      en: 'Add the Nikkah directly to Google Calendar or download an .ics reminder (with 1-day & 2-hour alerts).',
+      ur: 'نکاح کو گوگل کیلنڈر میں شامل کریں یا یاددہانی (.ics) ڈاؤن لوڈ کریں۔',
     },
     googleBtn: { en: 'Save on Google Calendar', ur: 'گوگل کیلنڈر میں محفوظ کریں' },
     icsBtn: { en: 'Download Apple / Outlook (.ics)', ur: 'ایپل / آؤٹ لک (.ics) ڈاؤن لوڈ' },

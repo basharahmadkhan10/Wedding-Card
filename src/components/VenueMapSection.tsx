@@ -9,10 +9,9 @@ gsap.registerPlugin(ScrollTrigger);
 interface VenueMapSectionProps {
   config: BaratWeddingConfig;
   lang: Language;
-  isWaiting5s?: boolean;
 }
 
-const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang, isWaiting5s = false }) => {
+const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const mapBoxRef = useRef<HTMLDivElement | null>(null);
 
@@ -104,11 +103,7 @@ const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang, is
 
         <div
           ref={cardRef}
-          className={`overflow-hidden rounded-3xl border bg-cream-arch text-[#2a1916] shadow-xl grid grid-cols-1 lg:grid-cols-12 transition-shadow ${
-            isWaiting5s
-              ? 'border-[#fae0d4] ring-2 ring-[#c58976]/85 shadow-[0_0_40px_rgba(231,185,167,0.3)]'
-              : 'border-[#c58976]/75'
-          }`}
+          className="overflow-hidden rounded-3xl border border-[#c58976]/75 bg-cream-arch text-[#2a1916] shadow-xl grid grid-cols-1 lg:grid-cols-12"
         >
           <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
             <div dir={lang === 'ur' ? 'rtl' : 'ltr'}>
@@ -154,9 +149,7 @@ const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang, is
                 href={config.event.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`inline-flex flex-1 min-w-[160px] items-center justify-center gap-2 rounded-full bg-[#2a1916] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#fae0d4] shadow-md hover:bg-[#3b2521] transition-all ${
-                  isWaiting5s ? 'ring-2 ring-[#c58976]' : ''
-                }`}
+                className="inline-flex flex-1 min-w-[160px] items-center justify-center gap-2 rounded-full bg-[#2a1916] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#fae0d4] shadow-md hover:bg-[#3b2521] transition-all"
               >
                 <Navigation className="h-4 w-4 text-[#e7b9a7]" />
                 <span>{UI_COPY.map.openMaps[lang]}</span>

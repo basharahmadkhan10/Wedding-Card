@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Film, Pause, Play } from 'lucide-react';
 import type { Language } from '../data/weddingData';
 
-export type StoryPauseReason = null | 'ameen' | 'date' | 'map5s' | 'calendar' | 'rsvp';
+export type StoryPauseReason = null | 'ameen' | 'date' | 'calendar' | 'rsvp';
 
 interface StoryChapter {
   id: string;
@@ -23,13 +23,12 @@ interface StoryPlayerBarProps {
   lang: Language;
   isAutoPlaying: boolean;
   pauseReason: StoryPauseReason;
-  mapCountdownSec: number;
   onToggleAutoPlay: () => void;
   onSkipPause: () => void;
 }
 
 export const StoryPlayerBar: React.FC<StoryPlayerBarProps> = memo(
-  ({ lang, isAutoPlaying, pauseReason, mapCountdownSec, onToggleAutoPlay, onSkipPause }) => {
+  ({ lang, isAutoPlaying, pauseReason, onToggleAutoPlay, onSkipPause }) => {
     const [activeIndex, setActiveIndex] = useState(0);
     const cachedOffsetsRef = useRef<number[]>([]);
 
@@ -83,8 +82,6 @@ export const StoryPlayerBar: React.FC<StoryPlayerBarProps> = memo(
     const statusLabel = (() => {
       if (pauseReason === 'ameen') return lang === 'ur' ? 'آمین پر ٹیپ کریں' : 'Tap Say Ameen';
       if (pauseReason === 'date') return lang === 'ur' ? 'مہر پر ٹیپ کریں' : 'Tap Date Seal';
-      if (pauseReason === 'map5s')
-        return lang === 'ur' ? `نقشہ دیکھیں (${mapCountdownSec}s)` : `Viewing Map (${mapCountdownSec}s)`;
       if (pauseReason === 'calendar') return lang === 'ur' ? 'کیلنڈر میں محفوظ کریں' : 'Tap Calendar';
       if (pauseReason === 'rsvp') return lang === 'ur' ? 'دعوت قبول کریں' : 'Accept Invitation';
       if (isAutoPlaying) return lang === 'ur' ? 'روکیں' : 'Pause';

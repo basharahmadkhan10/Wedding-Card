@@ -9,6 +9,7 @@ import { Preloader } from './components/Preloader';
 import type { StoryPauseReason } from './components/StoryPlayerBar';
 import { BARAT_WEDDING, UI_COPY, type Language } from './data/weddingData';
 import { useNasheedAudio } from './hooks/useNasheedAudio';
+import { useWakeLock } from './hooks/useWakeLock';
 
 const QuranDuaCard = lazy(() => import('./components/QuranDuaCard'));
 const SaveTheDateSection = lazy(() => import('./components/SaveTheDateSection'));
@@ -30,7 +31,6 @@ interface CachedScrollBounds {
   maxScroll: number;
   quran: SectionRange;
   saveDate: SectionRange;
-  venueMap: SectionRange;
   calendarSave: SectionRange;
   rsvp: SectionRange;
 }
@@ -54,18 +54,18 @@ export function App() {
   const [lang, setLang] = useState<Language>('en');
   const [isStoryAutoPlaying, setIsStoryAutoPlaying] = useState(true);
   const [pauseReason, setPauseReason] = useState<StoryPauseReason>(null);
-  const [mapCountdownSec, setMapCountdownSec] = useState(5);
 
   const [hasBlessed, setHasBlessed] = useState(false);
   const [isDateRevealed, setIsDateRevealed] = useState(false);
-  const [hasViewedMap, setHasViewedMap] = useState(false);
   const [hasSavedCalendar, setHasSavedCalendar] = useState(false);
+
+  // Keep mobile screen awake while preloader, envelope video, or story playback is active
+  useWakeLock(stage !== 'invitation' || isStoryAutoPlaying || pauseReason !== 'rsvp');
 
   const boundsRef = useRef<CachedScrollBounds>({
     maxScroll: 0,
     quran: EMPTY_RANGE,
     saveDate: EMPTY_RANGE,
-    venueMap: EMPTY_RANGE,
     calendarSave: EMPTY_RANGE,
     rsvp: EMPTY_RANGE,
   });
@@ -104,7 +104,6 @@ export function App() {
       maxScroll,
       quran: measureCenteredRange('chapter-quran', maxScroll, vh),
       saveDate: measureCenteredRange('save-the-date', maxScroll, vh),
-      venueMap: measureCenteredRange('venue-map', maxScroll, vh),
       calendarSave: measureCenteredRange('calendar-save', maxScroll, vh),
       rsvp: measureCenteredRange('duas-rsvp', maxScroll, vh),
     };
@@ -127,25 +126,6 @@ export function App() {
       window.removeEventListener('resize', measureScrollBounds);
     };
   }, [stage, measureScrollBounds]);
-
-  // 5-second scenic pause countdown at Venue Map before resuming automatically
-  useEffect(() => {
-    if (pauseReason !== 'map5s') return;
-
-    const tickInterval = window.setInterval(() => {
-      setMapCountdownSec((prev) => (prev > 1 ? prev - 1 : 1));
-    }, 1000);
-
-    const resumeTimer = window.setTimeout(() => {
-      setHasViewedMap(true);
-      setPauseReason(null);
-    }, 5000);
-
-    return () => {
-      window.clearInterval(tickInterval);
-      window.clearTimeout(resumeTimer);
-    };
-  }, [pauseReason]);
 
   // Play Story auto-scroll loop using cached section bounds (zero per-frame layout reflow)
   useEffect(() => {
@@ -179,19 +159,6 @@ export function App() {
       if (
         hasBlessed &&
         isDateRevealed &&
-        !hasViewedMap &&
-        updated.venueMap.ready &&
-        y >= updated.venueMap.stopY
-      ) {
-        setMapCountdownSec(5);
-        setPauseReason('map5s');
-        return;
-      }
-
-      if (
-        hasBlessed &&
-        isDateRevealed &&
-        hasViewedMap &&
         !hasSavedCalendar &&
         updated.calendarSave.ready &&
         y >= updated.calendarSave.stopY
@@ -203,7 +170,6 @@ export function App() {
       if (
         hasBlessed &&
         isDateRevealed &&
-        hasViewedMap &&
         hasSavedCalendar &&
         updated.rsvp.ready &&
         y >= updated.rsvp.stopY
@@ -251,7 +217,6 @@ export function App() {
     pauseReason,
     hasBlessed,
     isDateRevealed,
-    hasViewedMap,
     hasSavedCalendar,
     measureScrollBounds,
   ]);
@@ -329,7 +294,6 @@ export function App() {
     setPauseReason((current) => {
       if (current === 'ameen') setHasBlessed(true);
       if (current === 'date') setIsDateRevealed(true);
-      if (current === 'map5s') setHasViewedMap(true);
       if (current === 'calendar') setHasSavedCalendar(true);
       return null;
     });
@@ -412,11 +376,7 @@ export function App() {
                 onReveal={handleDateRevealed}
               />
               <EventsSection config={BARAT_WEDDING} lang={lang} />
-              <VenueMapSection
-                config={BARAT_WEDDING}
-                lang={lang}
-                isWaiting5s={pauseReason === 'map5s'}
-              />
+              <VenueMapSection config={BARAT_WEDDING} lang={lang} />
               <CalendarReminderSection
                 config={BARAT_WEDDING}
                 lang={lang}
@@ -482,7 +442,6 @@ export function App() {
             lang={lang}
             isAutoPlaying={isStoryAutoPlaying && pauseReason === null}
             pauseReason={pauseReason}
-            mapCountdownSec={mapCountdownSec}
             onToggleAutoPlay={handleToggleAutoPlay}
             onSkipPause={handleSkipCurrentPause}
           />

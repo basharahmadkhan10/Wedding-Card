@@ -16,7 +16,7 @@ interface EventsSectionProps {
 export const EventsSection: React.FC<EventsSectionProps> = memo(({ config, lang }) => {
   const cardRef = useRef<HTMLElement | null>(null);
   const coupleLabel = useMemo(
-    () => `${config.bride.firstName.en} & ${config.groom.firstName.en} Barat`,
+    () => `${config.bride.firstName.en} & ${config.groom.firstName.en} Nikkah`,
     [config.bride.firstName.en, config.groom.firstName.en],
   );
   const googleCalUrl = useMemo(
