@@ -37,12 +37,14 @@ interface CachedScrollBounds {
 
 const EMPTY_RANGE: SectionRange = { stopY: 0, passedEndY: 0, ready: false };
 
-function measureRange(id: string, topOffset = 28): SectionRange {
+function measureCenteredRange(id: string, maxScroll: number, vh: number): SectionRange {
   const el = document.getElementById(id);
   if (!el) return EMPTY_RANGE;
+  const idealTop = el.offsetTop - Math.max(20, (vh - el.offsetHeight) * 0.42);
+  const stopY = Math.min(maxScroll, Math.max(0, idealTop));
   return {
-    stopY: Math.max(0, el.offsetTop - topOffset),
-    passedEndY: el.offsetTop + el.offsetHeight * 0.65,
+    stopY,
+    passedEndY: Math.max(stopY + 140, el.offsetTop + el.offsetHeight * 0.8),
     ready: true,
   };
 }
@@ -96,13 +98,15 @@ export function App() {
   }, [lang]);
 
   const measureScrollBounds = useCallback(() => {
+    const vh = window.innerHeight;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
     boundsRef.current = {
-      maxScroll: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
-      quran: measureRange('chapter-quran', 36),
-      saveDate: measureRange('save-the-date', 24),
-      venueMap: measureRange('venue-map', 28),
-      calendarSave: measureRange('calendar-save', 36),
-      rsvp: measureRange('duas-rsvp', 28),
+      maxScroll,
+      quran: measureCenteredRange('chapter-quran', maxScroll, vh),
+      saveDate: measureCenteredRange('save-the-date', maxScroll, vh),
+      venueMap: measureCenteredRange('venue-map', maxScroll, vh),
+      calendarSave: measureCenteredRange('calendar-save', maxScroll, vh),
+      rsvp: measureCenteredRange('duas-rsvp', maxScroll, vh),
     };
   }, []);
 
@@ -111,9 +115,15 @@ export function App() {
     measureScrollBounds();
     const ro = new ResizeObserver(measureScrollBounds);
     ro.observe(document.body);
+    const mainEl = document.getElementById('main-content');
+    const mo = mainEl ? new MutationObserver(measureScrollBounds) : null;
+    if (mainEl && mo) {
+      mo.observe(mainEl, { childList: true, subtree: true });
+    }
     window.addEventListener('resize', measureScrollBounds, { passive: true });
     return () => {
       ro.disconnect();
+      mo?.disconnect();
       window.removeEventListener('resize', measureScrollBounds);
     };
   }, [stage, measureScrollBounds]);
@@ -150,41 +160,60 @@ export function App() {
       lastTime = now;
 
       const b = boundsRef.current;
+      if (!b.calendarSave.ready || !b.rsvp.ready) {
+        measureScrollBounds();
+      }
+      const updated = boundsRef.current;
       const y = window.scrollY;
 
-      if (!hasBlessed && b.quran.ready && y >= b.quran.stopY && y < b.quran.passedEndY) {
+      if (!hasBlessed && updated.quran.ready && y >= updated.quran.stopY) {
         setPauseReason('ameen');
         return;
       }
 
-      if (!isDateRevealed && b.saveDate.ready && y >= b.saveDate.stopY && y < b.saveDate.passedEndY) {
+      if (hasBlessed && !isDateRevealed && updated.saveDate.ready && y >= updated.saveDate.stopY) {
         setPauseReason('date');
         return;
       }
 
-      if (!hasViewedMap && b.venueMap.ready && y >= b.venueMap.stopY && y < b.venueMap.passedEndY) {
+      if (
+        hasBlessed &&
+        isDateRevealed &&
+        !hasViewedMap &&
+        updated.venueMap.ready &&
+        y >= updated.venueMap.stopY
+      ) {
         setMapCountdownSec(5);
         setPauseReason('map5s');
         return;
       }
 
       if (
+        hasBlessed &&
+        isDateRevealed &&
+        hasViewedMap &&
         !hasSavedCalendar &&
-        b.calendarSave.ready &&
-        y >= b.calendarSave.stopY &&
-        y < b.calendarSave.passedEndY
+        updated.calendarSave.ready &&
+        y >= updated.calendarSave.stopY
       ) {
         setPauseReason('calendar');
         return;
       }
 
-      if (b.rsvp.ready && y >= b.rsvp.stopY) {
+      if (
+        hasBlessed &&
+        isDateRevealed &&
+        hasViewedMap &&
+        hasSavedCalendar &&
+        updated.rsvp.ready &&
+        y >= updated.rsvp.stopY
+      ) {
         setPauseReason('rsvp');
         setIsStoryAutoPlaying(false);
         return;
       }
 
-      if (y < b.maxScroll - 2) {
+      if (y < updated.maxScroll - 2) {
         pixelRemainder += 88 * dt;
         const wholePx = Math.floor(pixelRemainder);
         if (wholePx >= 1) {
