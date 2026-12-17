@@ -190,6 +190,10 @@ export const UI_COPY = {
     },
     ameenBtn: { en: 'Say Ameen & Send Dua', ur: 'آمین کہیں اور دعا بھیجیں' },
     ameenBtnDone: { en: 'Ameen! Send Another Dua', ur: 'آمین! مزید دعا بھیجیں' },
+    ameenStoryHint: {
+      en: 'Tap Say Ameen to send a blessing & continue the story',
+      ur: 'برکت کی دعا دینے اور کہانی جاری رکھنے کے لیے آمین پر ٹیپ کریں',
+    },
     thankYouToast: { en: 'JazakAllahu Khayran!', ur: 'جزاک اللہ خیراً!' },
   },
   saveDate: {
@@ -229,6 +233,10 @@ export const UI_COPY = {
       en: 'Tap Open in Google Maps for live GPS directions on your phone',
       ur: 'فون پر لائیو راستہ دیکھنے کے لیے گوگل میپس میں کھولیں پر ٹیپ کریں',
     },
+    story5sHint: {
+      en: 'Taking a quick look at the Gaya venue map — story continues in 5s',
+      ur: 'مقام کا نقشہ دیکھیں — کہانی 5 سیکنڈ میں خود آگے بڑھے گی',
+    },
     dateLabel: { en: 'Date', ur: 'تاریخ' },
     timeLabel: { en: 'Time', ur: 'وقت' },
     dinnerLabel: { en: 'Dinner', ur: 'ضیافتِ طعام' },
@@ -242,6 +250,14 @@ export const UI_COPY = {
     guideTip: {
       en: 'Save once so your phone reminds you 1 day & 2 hours before the Barat',
       ur: 'ایک بار محفوظ کریں تاکہ فون برات سے 1 دن اور 2 گھنٹے پہلے خود یاد دلائے',
+    },
+    storyPauseHint: {
+      en: 'Tap Google Calendar or Download .ics to save reminder & continue',
+      ur: 'یاددہانی محفوظ کرنے اور آگے بڑھنے کے لیے کیلنڈر بٹن پر ٹیپ کریں',
+    },
+    skipStep: {
+      en: 'Continue Story',
+      ur: 'آگے بڑھیں',
     },
     desc: {
       en: 'Add the Barat directly to Google Calendar or download an .ics reminder (with 1-day & 2-hour alerts).',

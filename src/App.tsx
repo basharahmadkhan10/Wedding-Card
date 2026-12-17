@@ -6,10 +6,10 @@ import { HeroArchCard } from './components/HeroArchCard';
 import { OrnamentalDivider } from './components/IslamicMotifs';
 import { NasheedPlayer } from './components/NasheedPlayer';
 import { Preloader } from './components/Preloader';
+import type { StoryPauseReason } from './components/StoryPlayerBar';
 import { BARAT_WEDDING, UI_COPY, type Language } from './data/weddingData';
 import { useNasheedAudio } from './hooks/useNasheedAudio';
 
-// Code-split below-the-fold sections for fast first paint on low-internet connections
 const QuranDuaCard = lazy(() => import('./components/QuranDuaCard'));
 const SaveTheDateSection = lazy(() => import('./components/SaveTheDateSection'));
 const EventsSection = lazy(() => import('./components/EventsSection'));
@@ -20,32 +20,59 @@ const StoryPlayerBar = lazy(() => import('./components/StoryPlayerBar'));
 
 type ExperienceStage = 'preloader' | 'envelope' | 'invitation';
 
+interface SectionRange {
+  stopY: number;
+  passedEndY: number;
+  ready: boolean;
+}
+
 interface CachedScrollBounds {
   maxScroll: number;
-  saveStopY: number;
-  savePassedEndY: number;
-  hasSaveSection: boolean;
+  quran: SectionRange;
+  saveDate: SectionRange;
+  venueMap: SectionRange;
+  calendarSave: SectionRange;
+  rsvp: SectionRange;
+}
+
+const EMPTY_RANGE: SectionRange = { stopY: 0, passedEndY: 0, ready: false };
+
+function measureRange(id: string, topOffset = 28): SectionRange {
+  const el = document.getElementById(id);
+  if (!el) return EMPTY_RANGE;
+  return {
+    stopY: Math.max(0, el.offsetTop - topOffset),
+    passedEndY: el.offsetTop + el.offsetHeight * 0.65,
+    ready: true,
+  };
 }
 
 export function App() {
   const [stage, setStage] = useState<ExperienceStage>('preloader');
   const [lang, setLang] = useState<Language>('en');
   const [isStoryAutoPlaying, setIsStoryAutoPlaying] = useState(true);
+  const [pauseReason, setPauseReason] = useState<StoryPauseReason>(null);
+  const [mapCountdownSec, setMapCountdownSec] = useState(5);
+
+  const [hasBlessed, setHasBlessed] = useState(false);
   const [isDateRevealed, setIsDateRevealed] = useState(false);
-  const [isWaitingAtDate, setIsWaitingAtDate] = useState(false);
+  const [hasViewedMap, setHasViewedMap] = useState(false);
+  const [hasSavedCalendar, setHasSavedCalendar] = useState(false);
 
   const boundsRef = useRef<CachedScrollBounds>({
     maxScroll: 0,
-    saveStopY: 0,
-    savePassedEndY: 0,
-    hasSaveSection: false,
+    quran: EMPTY_RANGE,
+    saveDate: EMPTY_RANGE,
+    venueMap: EMPTY_RANGE,
+    calendarSave: EMPTY_RANGE,
+    rsvp: EMPTY_RANGE,
   });
 
   const { isPlaying, isUsingFallbackAmbient, startAudio, toggleAudio } = useNasheedAudio(
     BARAT_WEDDING.nasheedAudioPath,
   );
 
-  // Quietly prefetch below-the-fold lazy chunks during Preloader/Envelope so transition is instant
+  // Quietly prefetch below-the-fold lazy chunks during Preloader/Envelope
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void import('./components/QuranDuaCard');
@@ -63,30 +90,20 @@ export function App() {
     const names = `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`;
     document.title =
       lang === 'ur'
-        ? `${names} — دعوت نامہ تقریبِ برات`
-        : `${names} — You are Invited with Family | Barat`;
+        ? `${names} — دعوت نامہ تقریبِ نکاح`
+        : `${names} — You are Invited with Family | Nikkah`;
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // Measure layout bounds only when DOM size or viewport changes (zero per-frame layout reflow!)
   const measureScrollBounds = useCallback(() => {
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const saveDateEl = document.getElementById('save-the-date');
-    if (saveDateEl) {
-      boundsRef.current = {
-        maxScroll,
-        saveStopY: Math.max(0, saveDateEl.offsetTop - 24),
-        savePassedEndY: saveDateEl.offsetTop + saveDateEl.offsetHeight * 0.65,
-        hasSaveSection: true,
-      };
-    } else {
-      boundsRef.current = {
-        maxScroll,
-        saveStopY: 0,
-        savePassedEndY: 0,
-        hasSaveSection: false,
-      };
-    }
+    boundsRef.current = {
+      maxScroll: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+      quran: measureRange('chapter-quran', 36),
+      saveDate: measureRange('save-the-date', 24),
+      venueMap: measureRange('venue-map', 28),
+      calendarSave: measureRange('calendar-save', 36),
+      rsvp: measureRange('duas-rsvp', 28),
+    };
   }, []);
 
   useEffect(() => {
@@ -101,9 +118,28 @@ export function App() {
     };
   }, [stage, measureScrollBounds]);
 
-  // Movie-style gentle story auto-scroll: uses cached bounds (0 reflows/sec) & pauses at Save Date
+  // 5-second scenic pause countdown at Venue Map before resuming automatically
   useEffect(() => {
-    if (stage !== 'invitation' || !isStoryAutoPlaying || isWaitingAtDate) return;
+    if (pauseReason !== 'map5s') return;
+
+    const tickInterval = window.setInterval(() => {
+      setMapCountdownSec((prev) => (prev > 1 ? prev - 1 : 1));
+    }, 1000);
+
+    const resumeTimer = window.setTimeout(() => {
+      setHasViewedMap(true);
+      setPauseReason(null);
+    }, 5000);
+
+    return () => {
+      window.clearInterval(tickInterval);
+      window.clearTimeout(resumeTimer);
+    };
+  }, [pauseReason]);
+
+  // Play Story auto-scroll loop using cached section bounds (zero per-frame layout reflow)
+  useEffect(() => {
+    if (stage !== 'invitation' || !isStoryAutoPlaying || pauseReason !== null) return;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -113,16 +149,42 @@ export function App() {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
-      const { maxScroll, saveStopY, savePassedEndY, hasSaveSection } = boundsRef.current;
+      const b = boundsRef.current;
+      const y = window.scrollY;
 
-      if (!isDateRevealed && hasSaveSection) {
-        if (window.scrollY >= saveStopY && window.scrollY < savePassedEndY) {
-          setIsWaitingAtDate(true);
-          return;
-        }
+      if (!hasBlessed && b.quran.ready && y >= b.quran.stopY && y < b.quran.passedEndY) {
+        setPauseReason('ameen');
+        return;
       }
 
-      if (window.scrollY < maxScroll - 2) {
+      if (!isDateRevealed && b.saveDate.ready && y >= b.saveDate.stopY && y < b.saveDate.passedEndY) {
+        setPauseReason('date');
+        return;
+      }
+
+      if (!hasViewedMap && b.venueMap.ready && y >= b.venueMap.stopY && y < b.venueMap.passedEndY) {
+        setMapCountdownSec(5);
+        setPauseReason('map5s');
+        return;
+      }
+
+      if (
+        !hasSavedCalendar &&
+        b.calendarSave.ready &&
+        y >= b.calendarSave.stopY &&
+        y < b.calendarSave.passedEndY
+      ) {
+        setPauseReason('calendar');
+        return;
+      }
+
+      if (b.rsvp.ready && y >= b.rsvp.stopY) {
+        setPauseReason('rsvp');
+        setIsStoryAutoPlaying(false);
+        return;
+      }
+
+      if (y < b.maxScroll - 2) {
         pixelRemainder += 88 * dt;
         const wholePx = Math.floor(pixelRemainder);
         if (wholePx >= 1) {
@@ -139,10 +201,10 @@ export function App() {
       measureScrollBounds();
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(step);
-    }, isDateRevealed ? 300 : 900);
+    }, 650);
 
     const stopOnUserInput = () => {
-      setIsWaitingAtDate(false);
+      setPauseReason(null);
       setIsStoryAutoPlaying(false);
     };
     window.addEventListener('wheel', stopOnUserInput, { passive: true, once: true });
@@ -154,7 +216,16 @@ export function App() {
       window.removeEventListener('wheel', stopOnUserInput);
       window.removeEventListener('touchstart', stopOnUserInput);
     };
-  }, [stage, isStoryAutoPlaying, isWaitingAtDate, isDateRevealed, measureScrollBounds]);
+  }, [
+    stage,
+    isStoryAutoPlaying,
+    pauseReason,
+    hasBlessed,
+    isDateRevealed,
+    hasViewedMap,
+    hasSavedCalendar,
+    measureScrollBounds,
+  ]);
 
   // Prevent text selection & copy/paste outside input fields
   useEffect(() => {
@@ -197,25 +268,53 @@ export function App() {
     void toggleAudio();
   }, [toggleAudio]);
 
+  // Clean auto-resume timers whenever user completes an awaited checkpoint tap
+  useEffect(() => {
+    if (pauseReason === 'ameen' && hasBlessed) {
+      const t = window.setTimeout(() => setPauseReason(null), 1200);
+      return () => window.clearTimeout(t);
+    }
+    if (pauseReason === 'date' && isDateRevealed) {
+      const t = window.setTimeout(() => setPauseReason(null), 1600);
+      return () => window.clearTimeout(t);
+    }
+    if (pauseReason === 'calendar' && hasSavedCalendar) {
+      const t = window.setTimeout(() => setPauseReason(null), 1200);
+      return () => window.clearTimeout(t);
+    }
+  }, [pauseReason, hasBlessed, isDateRevealed, hasSavedCalendar]);
+
+  const handleBlessed = useCallback(() => {
+    setHasBlessed(true);
+  }, []);
+
   const handleDateRevealed = useCallback(() => {
     setIsDateRevealed(true);
-    setIsWaitingAtDate((waiting) => {
-      if (waiting) {
-        window.setTimeout(() => setIsWaitingAtDate(false), 1600);
-      }
-      return waiting;
+  }, []);
+
+  const handleCalendarAction = useCallback(() => {
+    setHasSavedCalendar(true);
+  }, []);
+
+  const handleSkipCurrentPause = useCallback(() => {
+    setPauseReason((current) => {
+      if (current === 'ameen') setHasBlessed(true);
+      if (current === 'date') setIsDateRevealed(true);
+      if (current === 'map5s') setHasViewedMap(true);
+      if (current === 'calendar') setHasSavedCalendar(true);
+      return null;
     });
   }, []);
 
   const handleOpenComplete = useCallback(() => {
-    setIsWaitingAtDate(false);
+    setPauseReason(null);
     setIsStoryAutoPlaying(true);
     setStage('invitation');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const handleReplayEnvelope = useCallback(() => {
-    setIsWaitingAtDate(false);
+    setPauseReason(null);
     setIsStoryAutoPlaying(false);
     setStage('envelope');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -226,9 +325,14 @@ export function App() {
   }, []);
 
   const handleToggleAutoPlay = useCallback(() => {
-    setIsWaitingAtDate(false);
+    if (pauseReason && pauseReason !== 'rsvp') {
+      handleSkipCurrentPause();
+      setIsStoryAutoPlaying(true);
+      return;
+    }
+    setPauseReason(null);
     setIsStoryAutoPlaying((prev) => !prev);
-  }, []);
+  }, [pauseReason, handleSkipCurrentPause]);
 
   const coupleNamesDisplay = useMemo(
     () => `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`,
@@ -266,18 +370,32 @@ export function App() {
 
           <main id="main-content" className="space-y-4 sm:space-y-6">
             <Suspense fallback={<div className="h-40" aria-hidden="true" />}>
-              <QuranDuaCard lang={lang} />
+              <QuranDuaCard
+                lang={lang}
+                isWaitingForTap={pauseReason === 'ameen'}
+                onBlessed={handleBlessed}
+              />
               <SaveTheDateSection
                 config={BARAT_WEDDING}
                 lang={lang}
                 isRevealed={isDateRevealed}
-                isWaitingForTap={isWaitingAtDate}
+                isWaitingForTap={pauseReason === 'date'}
                 onReveal={handleDateRevealed}
               />
               <EventsSection config={BARAT_WEDDING} lang={lang} />
-              <VenueMapSection config={BARAT_WEDDING} lang={lang} />
-              <CalendarReminderSection config={BARAT_WEDDING} lang={lang} />
-              <WishesRsvpSection lang={lang} />
+              <VenueMapSection
+                config={BARAT_WEDDING}
+                lang={lang}
+                isWaiting5s={pauseReason === 'map5s'}
+              />
+              <CalendarReminderSection
+                config={BARAT_WEDDING}
+                lang={lang}
+                isWaitingForTap={pauseReason === 'calendar'}
+                onCalendarAction={handleCalendarAction}
+                onSkipStep={handleSkipCurrentPause}
+              />
+              <WishesRsvpSection lang={lang} isHighlighted={pauseReason === 'rsvp'} />
             </Suspense>
           </main>
 
@@ -333,9 +451,11 @@ export function App() {
         <Suspense fallback={null}>
           <StoryPlayerBar
             lang={lang}
-            isAutoPlaying={isStoryAutoPlaying && !isWaitingAtDate}
-            isWaitingForTap={isWaitingAtDate}
+            isAutoPlaying={isStoryAutoPlaying && pauseReason === null}
+            pauseReason={pauseReason}
+            mapCountdownSec={mapCountdownSec}
             onToggleAutoPlay={handleToggleAutoPlay}
+            onSkipPause={handleSkipCurrentPause}
           />
         </Suspense>
       )}

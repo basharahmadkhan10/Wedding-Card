@@ -16,9 +16,10 @@ interface AcceptedGuest {
 
 interface WishesRsvpSectionProps {
   lang: Language;
+  isHighlighted?: boolean;
 }
 
-export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang }) => {
+export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang, isHighlighted = false }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const [guests, setGuests] = useState<AcceptedGuest[]>([]);
@@ -148,7 +149,11 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang 
           <form
             onSubmit={handleAcceptInvitation}
             dir={lang === 'ur' ? 'rtl' : 'ltr'}
-            className="rsvp-panel lg:col-span-6 rounded-3xl border border-[#c58976]/75 bg-cream-arch p-6 sm:p-8 text-[#2a1916] shadow-xl space-y-5"
+            className={`rsvp-panel lg:col-span-6 rounded-3xl border bg-cream-arch p-6 sm:p-8 text-[#2a1916] shadow-xl space-y-5 transition-shadow ${
+              isHighlighted
+                ? 'border-[#fae0d4] ring-2 ring-[#c58976]/85 shadow-[0_0_40px_rgba(231,185,167,0.3)]'
+                : 'border-[#c58976]/75'
+            }`}
           >
             <div>
               <label

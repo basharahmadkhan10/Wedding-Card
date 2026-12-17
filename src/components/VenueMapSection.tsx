@@ -10,9 +10,10 @@ gsap.registerPlugin(ScrollTrigger);
 interface VenueMapSectionProps {
   config: BaratWeddingConfig;
   lang: Language;
+  isWaiting5s?: boolean;
 }
 
-const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang }) => {
+const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang, isWaiting5s = false }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const mapBoxRef = useRef<HTMLDivElement | null>(null);
 
@@ -104,7 +105,11 @@ const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang }) 
 
         <div
           ref={cardRef}
-          className="overflow-hidden rounded-3xl border border-[#c58976]/75 bg-cream-arch text-[#2a1916] shadow-xl grid grid-cols-1 lg:grid-cols-12"
+          className={`overflow-hidden rounded-3xl border bg-cream-arch text-[#2a1916] shadow-xl grid grid-cols-1 lg:grid-cols-12 transition-shadow ${
+            isWaiting5s
+              ? 'border-[#fae0d4] ring-2 ring-[#c58976]/85 shadow-[0_0_40px_rgba(231,185,167,0.3)]'
+              : 'border-[#c58976]/75'
+          }`}
         >
           <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between">
             <div dir={lang === 'ur' ? 'rtl' : 'ltr'}>
@@ -146,7 +151,11 @@ const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang }) 
             </div>
 
             <div className="mt-6 space-y-3">
-              <InteractiveGuideHint text={UI_COPY.map.guideTip[lang]} lang={lang} variant="light" />
+              <InteractiveGuideHint
+                text={isWaiting5s ? UI_COPY.map.story5sHint[lang] : UI_COPY.map.guideTip[lang]}
+                lang={lang}
+                variant="light"
+              />
               <div className="flex flex-wrap gap-3">
                 <a
                   href={config.event.mapUrl}
