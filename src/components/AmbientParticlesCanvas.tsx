@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 
 interface Particle {
   x: number;
@@ -11,10 +11,10 @@ interface Particle {
 }
 
 /**
- * Lightweight 60fps canvas rendering soft drifting golden dust motes
- * for a warm, movie-like candlelit atmosphere without DOM bloat.
+ * Lightweight 60fps canvas rendering soft drifting golden dust motes.
+ * Pauses automatically when tab is hidden and adapts density on low-end/save-data devices.
  */
-export const AmbientParticlesCanvas: React.FC = () => {
+export const AmbientParticlesCanvas: React.FC = memo(() => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -26,9 +26,10 @@ export const AmbientParticlesCanvas: React.FC = () => {
     let animId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
+    let isTabVisible = !document.hidden;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * dpr;
@@ -39,26 +40,30 @@ export const AmbientParticlesCanvas: React.FC = () => {
     };
 
     resize();
-    window.addEventListener('resize', resize);
+    window.addEventListener('resize', resize, { passive: true });
 
-    const count = width < 640 ? 24 : 38;
+    const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+    const isLowPower = Boolean(nav.connection?.saveData) || (navigator.hardwareConcurrency ?? 8) <= 4;
+    const count = isLowPower ? 12 : width < 640 ? 18 : 28;
+
     const particles: Particle[] = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 1.2 + Math.random() * 2.4,
-      vy: -(0.18 + Math.random() * 0.35),
-      vx: (Math.random() - 0.5) * 0.22,
-      alpha: 0.14 + Math.random() * 0.34,
+      r: 1.2 + Math.random() * 2.2,
+      vy: -(0.18 + Math.random() * 0.32),
+      vx: (Math.random() - 0.5) * 0.2,
+      alpha: 0.14 + Math.random() * 0.32,
       phase: Math.random() * Math.PI * 2,
     }));
 
     const render = (time: number) => {
+      if (!isTabVisible) return;
       ctx.clearRect(0, 0, width, height);
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
         p.y += p.vy;
-        p.x += p.vx + Math.sin(time * 0.001 + p.phase) * 0.14;
+        p.x += p.vx + Math.sin(time * 0.001 + p.phase) * 0.12;
 
         if (p.y < -10) {
           p.y = height + 10;
@@ -77,11 +82,24 @@ export const AmbientParticlesCanvas: React.FC = () => {
       animId = window.requestAnimationFrame(render);
     };
 
-    animId = window.requestAnimationFrame(render);
+    const handleVisibility = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) {
+        animId = window.requestAnimationFrame(render);
+      } else {
+        window.cancelAnimationFrame(animId);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    if (isTabVisible) {
+      animId = window.requestAnimationFrame(render);
+    }
 
     return () => {
       window.cancelAnimationFrame(animId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, []);
 
@@ -92,4 +110,4 @@ export const AmbientParticlesCanvas: React.FC = () => {
       className="pointer-events-none fixed inset-0 z-[55]"
     />
   );
-};
+});

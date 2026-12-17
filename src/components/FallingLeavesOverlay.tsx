@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 
 const LEAF_CONFIGS = [
@@ -23,7 +23,7 @@ const LEAF_CONFIGS = [
 /**
  * Video-like GSAP falling leaves & rose-gold petals cascading from top over the couple.
  */
-export const FallingLeavesOverlay: React.FC = () => {
+export const FallingLeavesOverlay: React.FC = memo(() => {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -91,4 +91,4 @@ export const FallingLeavesOverlay: React.FC = () => {
       ))}
     </div>
   );
-};
+});

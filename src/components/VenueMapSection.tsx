@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Check, Copy, ExternalLink, MapPin, Navigation } from 'lucide-react';
@@ -12,13 +12,26 @@ interface VenueMapSectionProps {
   lang: Language;
 }
 
-export const VenueMapSection: React.FC<VenueMapSectionProps> = ({ config, lang }) => {
+const VenueMapSection: React.FC<VenueMapSectionProps> = memo(({ config, lang }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [copied, setCopied] = useState(false);
+  const mapBoxRef = useRef<HTMLDivElement | null>(null);
 
-  const embedUrl = `https://www.google.com/maps?q=${encodeURIComponent(
-    `${config.event.venueName.en}, ${config.event.venueAddress.en}`,
-  )}&ll=${config.event.mapLat},${config.event.mapLng}&z=17&output=embed`;
+  const [copied, setCopied] = useState(false);
+  const [shouldLoadIframe, setShouldLoadIframe] = useState(false);
+
+  const isSaveData = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    return Boolean(conn?.saveData);
+  }, []);
+
+  const embedUrl = useMemo(
+    () =>
+      `https://www.google.com/maps?q=${encodeURIComponent(
+        `${config.event.venueName.en}, ${config.event.venueAddress.en}`,
+      )}&ll=${config.event.mapLat},${config.event.mapLng}&z=17&output=embed`,
+    [config.event.venueName.en, config.event.venueAddress.en, config.event.mapLat, config.event.mapLng],
+  );
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -44,7 +57,25 @@ export const VenueMapSection: React.FC<VenueMapSectionProps> = ({ config, lang }
     return () => ctx.revert();
   }, []);
 
-  const handleCopyAddress = async () => {
+  // Defer Google Maps iframe download until user scrolls close (saves bandwidth on 2G/3G)
+  useEffect(() => {
+    if (isSaveData || shouldLoadIframe || !mapBoxRef.current) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoadIframe(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250px' },
+    );
+
+    io.observe(mapBoxRef.current);
+    return () => io.disconnect();
+  }, [isSaveData, shouldLoadIframe]);
+
+  const handleCopyAddress = useCallback(async () => {
     const fullText = `${config.event.venueName[lang]}, ${config.event.venueAddress[lang]}`;
     try {
       await navigator.clipboard.writeText(fullText);
@@ -53,7 +84,9 @@ export const VenueMapSection: React.FC<VenueMapSectionProps> = ({ config, lang }
     } catch {
       // Ignore clipboard permission errors
     }
-  };
+  }, [config.event.venueName, config.event.venueAddress, lang]);
+
+  const handleLoadMapManually = useCallback(() => setShouldLoadIframe(true), []);
 
   return (
     <section id="venue-map" aria-label="Barat Venue and Google Map" className="px-4 py-8 sm:py-10">
@@ -147,18 +180,39 @@ export const VenueMapSection: React.FC<VenueMapSectionProps> = ({ config, lang }
             </div>
           </div>
 
-          <div className="lg:col-span-7 min-h-[300px] sm:min-h-[360px] bg-[#251917]">
-            <iframe
-              title={`Google Map for ${config.event.venueName.en}`}
-              src={embedUrl}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="h-full w-full min-h-[300px] sm:min-h-[360px] border-0"
-              allowFullScreen
-            />
+          <div
+            ref={mapBoxRef}
+            className="lg:col-span-7 min-h-[300px] sm:min-h-[360px] bg-[#251917] flex items-center justify-center"
+          >
+            {shouldLoadIframe ? (
+              <iframe
+                title={`Google Map for ${config.event.venueName.en}`}
+                src={embedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full min-h-[300px] sm:min-h-[360px] border-0"
+                allowFullScreen
+              />
+            ) : (
+              <div className="p-6 text-center text-[#faf0e6]">
+                <MapPin className="h-8 w-8 text-[#e7b9a7] mx-auto mb-2" />
+                <p className="font-serif text-lg text-[#fae0d4]">{config.event.venueName[lang]}</p>
+                <p className="text-xs text-[#f3dfd3]/80 mt-1">{config.event.venueAddress[lang]}</p>
+                <button
+                  type="button"
+                  onClick={handleLoadMapManually}
+                  className="mt-4 rounded-full border border-[#c58976] px-4 py-2 text-xs font-semibold text-[#fae0d4] hover:bg-[#c58976]/20 transition-colors cursor-pointer"
+                >
+                  {lang === 'ur' ? 'نقشہ لوڈ کریں' : 'Load Interactive Map'}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
     </section>
   );
-};
+});
+
+export { VenueMapSection };
+export default VenueMapSection;

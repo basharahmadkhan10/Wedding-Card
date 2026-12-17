@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CalendarPlus, Clock, MapPin, Shirt, Sparkles, Utensils } from 'lucide-react';
@@ -14,9 +14,20 @@ interface EventsSectionProps {
   lang: Language;
 }
 
-export const EventsSection: React.FC<EventsSectionProps> = ({ config, lang }) => {
+export const EventsSection: React.FC<EventsSectionProps> = memo(({ config, lang }) => {
   const cardRef = useRef<HTMLElement | null>(null);
-  const coupleLabel = `${config.bride.firstName.en} & ${config.groom.firstName.en} Barat`;
+  const coupleLabel = useMemo(
+    () => `${config.bride.firstName.en} & ${config.groom.firstName.en} Barat`,
+    [config.bride.firstName.en, config.groom.firstName.en],
+  );
+  const googleCalUrl = useMemo(
+    () => buildGoogleCalendarUrl(config.event, coupleLabel, lang),
+    [config.event, coupleLabel, lang],
+  );
+  const handleDownloadIcs = useCallback(
+    () => downloadBaratIcs(config.event, coupleLabel, lang),
+    [config.event, coupleLabel, lang],
+  );
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -160,7 +171,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ config, lang }) =>
               </a>
 
               <a
-                href={buildGoogleCalendarUrl(config.event, coupleLabel, lang)}
+                href={googleCalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full border border-[#c58976]/70 bg-[#251917] px-5 py-2.5 text-xs font-semibold text-[#fae0d4] hover:bg-[#31211f] transition-colors"
@@ -171,7 +182,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ config, lang }) =>
 
               <button
                 type="button"
-                onClick={() => downloadBaratIcs(config.event, coupleLabel, lang)}
+                onClick={handleDownloadIcs}
                 className="inline-flex items-center gap-2 rounded-full border border-[#c58976]/50 px-4 py-2.5 text-xs font-medium text-[#f3dfd3] hover:border-[#fae0d4] hover:text-white transition-colors cursor-pointer"
               >
                 {UI_COPY.program.appleIcs[lang]}
@@ -186,4 +197,6 @@ export const EventsSection: React.FC<EventsSectionProps> = ({ config, lang }) =>
       </div>
     </section>
   );
-};
+});
+
+export default EventsSection;

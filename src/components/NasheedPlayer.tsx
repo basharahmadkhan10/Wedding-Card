@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { UI_COPY, type Language } from '../data/weddingData';
 
@@ -9,7 +9,7 @@ interface NasheedPlayerProps {
   onToggle: () => void;
 }
 
-export const NasheedPlayer: React.FC<NasheedPlayerProps> = ({
+export const NasheedPlayer: React.FC<NasheedPlayerProps> = memo(({
   isPlaying,
   isFallbackAmbient,
   lang,
@@ -54,4 +54,4 @@ export const NasheedPlayer: React.FC<NasheedPlayerProps> = ({
       </button>
     </div>
   );
-};
+});

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { Calendar, MapPin } from 'lucide-react';
 import { UI_COPY, type BaratWeddingConfig, type Language } from '../data/weddingData';
@@ -18,7 +18,7 @@ interface HeroArchCardProps {
   onChangeLang: (lang: Language) => void;
 }
 
-export const HeroArchCard: React.FC<HeroArchCardProps> = ({ config, lang, onChangeLang }) => {
+export const HeroArchCard: React.FC<HeroArchCardProps> = memo(({ config, lang, onChangeLang }) => {
   const headerRef = useRef<HTMLElement | null>(null);
   const coupleWrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -132,11 +132,17 @@ export const HeroArchCard: React.FC<HeroArchCardProps> = ({ config, lang, onChan
               {/* Animated Couple Artwork inside Arch */}
               <div ref={coupleWrapRef} className="relative mt-4 w-56 sm:w-64 mx-auto will-change-transform">
                 <div className="overflow-hidden rounded-t-full border border-[#c58976]/55 bg-[#faf2e8] shadow-sm">
-                  <img
-                    src="/images/couple-illustration.jpg"
-                    alt={`${config.bride.firstName[lang]} & ${config.groom.firstName[lang]}`}
-                    className="w-full h-auto object-cover mix-blend-multiply"
-                  />
+                  <picture>
+                    <source srcSet="/images/couple-illustration.webp" type="image/webp" />
+                    <img
+                      src="/images/couple-illustration.jpg"
+                      alt={`${config.bride.firstName[lang]} & ${config.groom.firstName[lang]}`}
+                      width={640}
+                      height={853}
+                      decoding="async"
+                      className="w-full h-auto object-cover mix-blend-multiply"
+                    />
+                  </picture>
                 </div>
               </div>
 
@@ -217,4 +223,4 @@ export const HeroArchCard: React.FC<HeroArchCardProps> = ({ config, lang, onChan
       </div>
     </header>
   );
-};
+});

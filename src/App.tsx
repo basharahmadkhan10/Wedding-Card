@@ -1,22 +1,31 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUp, MailOpen } from 'lucide-react';
 import { AmbientParticlesCanvas } from './components/AmbientParticlesCanvas';
-import { CalendarReminderSection } from './components/CalendarReminderSection';
 import { EnvelopeStage } from './components/EnvelopeStage';
-import { EventsSection } from './components/EventsSection';
 import { HeroArchCard } from './components/HeroArchCard';
 import { OrnamentalDivider } from './components/IslamicMotifs';
 import { NasheedPlayer } from './components/NasheedPlayer';
 import { Preloader } from './components/Preloader';
-import { QuranDuaCard } from './components/QuranDuaCard';
-import { SaveTheDateSection } from './components/SaveTheDateSection';
-import { StoryPlayerBar } from './components/StoryPlayerBar';
-import { VenueMapSection } from './components/VenueMapSection';
-import { WishesRsvpSection } from './components/WishesRsvpSection';
 import { BARAT_WEDDING, UI_COPY, type Language } from './data/weddingData';
 import { useNasheedAudio } from './hooks/useNasheedAudio';
 
+// Code-split below-the-fold sections for fast first paint on low-internet connections
+const QuranDuaCard = lazy(() => import('./components/QuranDuaCard'));
+const SaveTheDateSection = lazy(() => import('./components/SaveTheDateSection'));
+const EventsSection = lazy(() => import('./components/EventsSection'));
+const VenueMapSection = lazy(() => import('./components/VenueMapSection'));
+const CalendarReminderSection = lazy(() => import('./components/CalendarReminderSection'));
+const WishesRsvpSection = lazy(() => import('./components/WishesRsvpSection'));
+const StoryPlayerBar = lazy(() => import('./components/StoryPlayerBar'));
+
 type ExperienceStage = 'preloader' | 'envelope' | 'invitation';
+
+interface CachedScrollBounds {
+  maxScroll: number;
+  saveStopY: number;
+  savePassedEndY: number;
+  hasSaveSection: boolean;
+}
 
 export function App() {
   const [stage, setStage] = useState<ExperienceStage>('preloader');
@@ -25,11 +34,74 @@ export function App() {
   const [isDateRevealed, setIsDateRevealed] = useState(false);
   const [isWaitingAtDate, setIsWaitingAtDate] = useState(false);
 
+  const boundsRef = useRef<CachedScrollBounds>({
+    maxScroll: 0,
+    saveStopY: 0,
+    savePassedEndY: 0,
+    hasSaveSection: false,
+  });
+
   const { isPlaying, isUsingFallbackAmbient, startAudio, toggleAudio } = useNasheedAudio(
     BARAT_WEDDING.nasheedAudioPath,
   );
 
-  // Movie-style gentle story auto-scroll: pauses at Save the Date until user taps the Gold Seal
+  // Quietly prefetch below-the-fold lazy chunks during Preloader/Envelope so transition is instant
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('./components/QuranDuaCard');
+      void import('./components/SaveTheDateSection');
+      void import('./components/EventsSection');
+      void import('./components/VenueMapSection');
+      void import('./components/CalendarReminderSection');
+      void import('./components/WishesRsvpSection');
+      void import('./components/StoryPlayerBar');
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const names = `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`;
+    document.title =
+      lang === 'ur'
+        ? `${names} — دعوت نامہ تقریبِ برات`
+        : `${names} — You are Invited with Family | Barat`;
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Measure layout bounds only when DOM size or viewport changes (zero per-frame layout reflow!)
+  const measureScrollBounds = useCallback(() => {
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const saveDateEl = document.getElementById('save-the-date');
+    if (saveDateEl) {
+      boundsRef.current = {
+        maxScroll,
+        saveStopY: Math.max(0, saveDateEl.offsetTop - 24),
+        savePassedEndY: saveDateEl.offsetTop + saveDateEl.offsetHeight * 0.65,
+        hasSaveSection: true,
+      };
+    } else {
+      boundsRef.current = {
+        maxScroll,
+        saveStopY: 0,
+        savePassedEndY: 0,
+        hasSaveSection: false,
+      };
+    }
+  }, []);
+
+  useEffect(() => {
+    if (stage !== 'invitation') return;
+    measureScrollBounds();
+    const ro = new ResizeObserver(measureScrollBounds);
+    ro.observe(document.body);
+    window.addEventListener('resize', measureScrollBounds, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measureScrollBounds);
+    };
+  }, [stage, measureScrollBounds]);
+
+  // Movie-style gentle story auto-scroll: uses cached bounds (0 reflows/sec) & pauses at Save Date
   useEffect(() => {
     if (stage !== 'invitation' || !isStoryAutoPlaying || isWaitingAtDate) return;
 
@@ -41,20 +113,15 @@ export function App() {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
-      // Pause cleanly at #save-the-date until the guest taps the Gold Seal to unveil the date
-      if (!isDateRevealed) {
-        const saveDateEl = document.getElementById('save-the-date');
-        if (saveDateEl) {
-          const stopY = Math.max(0, saveDateEl.offsetTop - 24);
-          const passedEndY = saveDateEl.offsetTop + saveDateEl.offsetHeight * 0.65;
-          if (window.scrollY >= stopY && window.scrollY < passedEndY) {
-            setIsWaitingAtDate(true);
-            return;
-          }
+      const { maxScroll, saveStopY, savePassedEndY, hasSaveSection } = boundsRef.current;
+
+      if (!isDateRevealed && hasSaveSection) {
+        if (window.scrollY >= saveStopY && window.scrollY < savePassedEndY) {
+          setIsWaitingAtDate(true);
+          return;
         }
       }
 
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (window.scrollY < maxScroll - 2) {
         pixelRemainder += 88 * dt;
         const wholePx = Math.floor(pixelRemainder);
@@ -69,6 +136,7 @@ export function App() {
     };
 
     const startDelay = window.setTimeout(() => {
+      measureScrollBounds();
       lastTime = performance.now();
       rafId = window.requestAnimationFrame(step);
     }, isDateRevealed ? 300 : 900);
@@ -86,16 +154,7 @@ export function App() {
       window.removeEventListener('wheel', stopOnUserInput);
       window.removeEventListener('touchstart', stopOnUserInput);
     };
-  }, [stage, isStoryAutoPlaying, isWaitingAtDate, isDateRevealed]);
-
-  const handleDateRevealed = () => {
-    setIsDateRevealed(true);
-    if (isWaitingAtDate) {
-      window.setTimeout(() => {
-        setIsWaitingAtDate(false);
-      }, 1600);
-    }
-  };
+  }, [stage, isStoryAutoPlaying, isWaitingAtDate, isDateRevealed, measureScrollBounds]);
 
   // Prevent text selection & copy/paste outside input fields
   useEffect(() => {
@@ -128,28 +187,53 @@ export function App() {
     };
   }, []);
 
-  useEffect(() => {
-    const names = `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`;
-    document.title =
-      lang === 'ur'
-        ? `${names} — دعوت نامہ تقریبِ برات`
-        : `${names} — You are Invited with Family | Barat`;
-    document.documentElement.lang = lang;
-  }, [lang]);
+  const handlePreloaderComplete = useCallback(() => setStage('envelope'), []);
 
-  const handleOpenComplete = () => {
+  const handleStartMusic = useCallback(() => {
+    void startAudio();
+  }, [startAudio]);
+
+  const handleToggleMusic = useCallback(() => {
+    void toggleAudio();
+  }, [toggleAudio]);
+
+  const handleDateRevealed = useCallback(() => {
+    setIsDateRevealed(true);
+    setIsWaitingAtDate((waiting) => {
+      if (waiting) {
+        window.setTimeout(() => setIsWaitingAtDate(false), 1600);
+      }
+      return waiting;
+    });
+  }, []);
+
+  const handleOpenComplete = useCallback(() => {
     setIsWaitingAtDate(false);
     setIsStoryAutoPlaying(true);
     setStage('invitation');
     window.scrollTo({ top: 0, behavior: 'auto' });
-  };
+  }, []);
 
-  const handleReplayEnvelope = () => {
+  const handleReplayEnvelope = useCallback(() => {
     setIsWaitingAtDate(false);
     setIsStoryAutoPlaying(false);
     setStage('envelope');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
+
+  const handleScrollTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleToggleAutoPlay = useCallback(() => {
+    setIsWaitingAtDate(false);
+    setIsStoryAutoPlaying((prev) => !prev);
+  }, []);
+
+  const coupleNamesDisplay = useMemo(
+    () => `${BARAT_WEDDING.bride.firstName[lang]} & ${BARAT_WEDDING.groom.firstName[lang]}`,
+    [lang],
+  );
 
   return (
     <>
@@ -163,11 +247,7 @@ export function App() {
       </a>
 
       {stage === 'preloader' && (
-        <Preloader
-          lang={lang}
-          onChangeLang={setLang}
-          onComplete={() => setStage('envelope')}
-        />
+        <Preloader lang={lang} onChangeLang={setLang} onComplete={handlePreloaderComplete} />
       )}
 
       {stage === 'envelope' && (
@@ -175,9 +255,7 @@ export function App() {
           config={BARAT_WEDDING}
           lang={lang}
           onChangeLang={setLang}
-          onStartMusic={() => {
-            void startAudio();
-          }}
+          onStartMusic={handleStartMusic}
           onOpenComplete={handleOpenComplete}
         />
       )}
@@ -187,18 +265,20 @@ export function App() {
           <HeroArchCard config={BARAT_WEDDING} lang={lang} onChangeLang={setLang} />
 
           <main id="main-content" className="space-y-4 sm:space-y-6">
-            <QuranDuaCard lang={lang} />
-            <SaveTheDateSection
-              config={BARAT_WEDDING}
-              lang={lang}
-              isRevealed={isDateRevealed}
-              isWaitingForTap={isWaitingAtDate}
-              onReveal={handleDateRevealed}
-            />
-            <EventsSection config={BARAT_WEDDING} lang={lang} />
-            <VenueMapSection config={BARAT_WEDDING} lang={lang} />
-            <CalendarReminderSection config={BARAT_WEDDING} lang={lang} />
-            <WishesRsvpSection lang={lang} />
+            <Suspense fallback={<div className="h-40" aria-hidden="true" />}>
+              <QuranDuaCard lang={lang} />
+              <SaveTheDateSection
+                config={BARAT_WEDDING}
+                lang={lang}
+                isRevealed={isDateRevealed}
+                isWaitingForTap={isWaitingAtDate}
+                onReveal={handleDateRevealed}
+              />
+              <EventsSection config={BARAT_WEDDING} lang={lang} />
+              <VenueMapSection config={BARAT_WEDDING} lang={lang} />
+              <CalendarReminderSection config={BARAT_WEDDING} lang={lang} />
+              <WishesRsvpSection lang={lang} />
+            </Suspense>
           </main>
 
           <footer className="mt-10 px-4 pt-8 pb-6 text-center">
@@ -209,7 +289,7 @@ export function App() {
                 lang === 'ur' ? 'urdu-text text-3xl font-bold' : 'font-script text-4xl'
               }`}
             >
-              {BARAT_WEDDING.bride.firstName[lang]} &amp; {BARAT_WEDDING.groom.firstName[lang]}
+              {coupleNamesDisplay}
             </p>
             <p
               dir={lang === 'ur' ? 'rtl' : 'ltr'}
@@ -229,7 +309,7 @@ export function App() {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                onClick={handleScrollTop}
                 className="inline-flex items-center gap-1.5 rounded-full border border-[#c58976]/60 bg-[#1b1211] px-4 py-2 text-xs font-medium text-[#faf0e6] hover:border-[#fae0d4] transition-colors cursor-pointer"
               >
                 <ArrowUp className="h-3.5 w-3.5 text-[#e7b9a7]" />
@@ -246,20 +326,18 @@ export function App() {
               </button>
             </div>
           </footer>
-
         </div>
       )}
 
       {stage === 'invitation' && (
-        <StoryPlayerBar
-          lang={lang}
-          isAutoPlaying={isStoryAutoPlaying && !isWaitingAtDate}
-          isWaitingForTap={isWaitingAtDate}
-          onToggleAutoPlay={() => {
-            setIsWaitingAtDate(false);
-            setIsStoryAutoPlaying((prev) => !prev);
-          }}
-        />
+        <Suspense fallback={null}>
+          <StoryPlayerBar
+            lang={lang}
+            isAutoPlaying={isStoryAutoPlaying && !isWaitingAtDate}
+            isWaitingForTap={isWaitingAtDate}
+            onToggleAutoPlay={handleToggleAutoPlay}
+          />
+        </Suspense>
       )}
 
       {(stage === 'invitation' || isPlaying) && (
@@ -267,9 +345,7 @@ export function App() {
           isPlaying={isPlaying}
           isFallbackAmbient={isUsingFallbackAmbient}
           lang={lang}
-          onToggle={() => {
-            void toggleAudio();
-          }}
+          onToggle={handleToggleMusic}
         />
       )}
     </>

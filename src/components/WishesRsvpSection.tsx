@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import confetti from 'canvas-confetti';
@@ -18,7 +18,7 @@ interface WishesRsvpSectionProps {
   lang: Language;
 }
 
-export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = ({ lang }) => {
+export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const [guests, setGuests] = useState<AcceptedGuest[]>([]);
@@ -74,46 +74,49 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = ({ lang }) =>
     };
   }, []);
 
-  const handleAcceptInvitation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = guestName.trim();
-    if (!trimmedName || isSubmitting) return;
+  const handleAcceptInvitation = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      const trimmedName = guestName.trim();
+      if (!trimmedName || isSubmitting) return;
 
-    const chosenDua = PRESET_DUAS[selectedDuaIndex]?.[lang] ?? PRESET_DUAS[0][lang];
-    setIsSubmitting(true);
-    setStatusMessage(null);
+      const chosenDua = PRESET_DUAS[selectedDuaIndex]?.[lang] ?? PRESET_DUAS[0][lang];
+      setIsSubmitting(true);
+      setStatusMessage(null);
 
-    try {
-      const res = await fetch('/api/rsvp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: trimmedName, dua: chosenDua }),
-      });
+      try {
+        const res = await fetch('/api/rsvp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: trimmedName, dua: chosenDua }),
+        });
 
-      const data = (await res.json()) as { item?: AcceptedGuest; error?: string };
-      if (!res.ok || !data.item) {
-        throw new Error(data.error || 'Could not save your acceptance.');
+        const data = (await res.json()) as { item?: AcceptedGuest; error?: string };
+        if (!res.ok || !data.item) {
+          throw new Error(data.error || 'Could not save your acceptance.');
+        }
+
+        setGuests((prev) => [data.item!, ...prev]);
+        setGuestName('');
+        setStatusMessage({ type: 'success', text: UI_COPY.accept.acceptedMsg[lang] });
+
+        confetti({
+          particleCount: 45,
+          spread: 62,
+          origin: { y: 0.7 },
+          colors: ['#c58976', '#fae0d4', '#fcf5ee'],
+        });
+      } catch (err) {
+        setStatusMessage({
+          type: 'error',
+          text: err instanceof Error ? err.message : 'Unable to connect right now. Please try again.',
+        });
+      } finally {
+        setIsSubmitting(false);
       }
-
-      setGuests((prev) => [data.item!, ...prev]);
-      setGuestName('');
-      setStatusMessage({ type: 'success', text: UI_COPY.accept.acceptedMsg[lang] });
-
-      confetti({
-        particleCount: 45,
-        spread: 62,
-        origin: { y: 0.7 },
-        colors: ['#c58976', '#fae0d4', '#fcf5ee'],
-      });
-    } catch (err) {
-      setStatusMessage({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Unable to connect right now. Please try again.',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+    },
+    [guestName, isSubmitting, selectedDuaIndex, lang],
+  );
 
   return (
     <section
@@ -274,4 +277,6 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = ({ lang }) =>
       </div>
     </section>
   );
-};
+});
+
+export default WishesRsvpSection;

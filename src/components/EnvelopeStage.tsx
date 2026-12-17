@@ -299,11 +299,17 @@ export const EnvelopeStage: React.FC<EnvelopeStageProps> = ({
 
             <div className="env-card-seq mt-3 flex justify-center">
               <div className="h-32 w-28 overflow-hidden rounded-t-full border border-[#c58976]/60 bg-[#faf2e8]">
-                <img
-                  src="/images/couple-illustration.jpg"
-                  alt={`${config.bride.firstName[lang]} & ${config.groom.firstName[lang]}`}
-                  className="h-full w-full object-cover object-top mix-blend-multiply"
-                />
+                <picture>
+                  <source srcSet="/images/couple-illustration.webp" type="image/webp" />
+                  <img
+                    src="/images/couple-illustration.jpg"
+                    alt={`${config.bride.firstName[lang]} & ${config.groom.firstName[lang]}`}
+                    width={640}
+                    height={853}
+                    decoding="async"
+                    className="h-full w-full object-cover object-top mix-blend-multiply"
+                  />
+                </picture>
               </div>
             </div>
 

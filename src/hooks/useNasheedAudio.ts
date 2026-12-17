@@ -7,12 +7,10 @@ interface UseNasheedAudioResult {
   toggleAudio: () => Promise<void>;
 }
 
-// Lyrics start at 00:21 -> start 5 seconds earlier at 00:16
 const TRIM_START_SECONDS = 16.0;
-// Slowed tempo & warm deep pitch matching the serene wedding aesthetic
 const SLOWED_PLAYBACK_RATE = 0.88;
 
-function createReverbImpulse(ctx: AudioContext, durationSec = 2.4, decay = 2.6): AudioBuffer {
+function createReverbImpulse(ctx: AudioContext, durationSec = 2.2, decay = 2.6): AudioBuffer {
   const sampleRate = ctx.sampleRate;
   const length = Math.floor(sampleRate * durationSec);
   const impulse = ctx.createBuffer(2, length, sampleRate);
@@ -20,9 +18,7 @@ function createReverbImpulse(ctx: AudioContext, durationSec = 2.4, decay = 2.6):
   for (let ch = 0; ch < 2; ch++) {
     const channelData = impulse.getChannelData(ch);
     for (let i = 0; i < length; i++) {
-      const progress = i / length;
-      const env = Math.pow(1 - progress, decay);
-      // Warm softened stereo room tail
+      const env = Math.pow(1 - i / length, decay);
       channelData[i] = (Math.random() * 2 - 1) * env;
     }
   }
@@ -30,50 +26,24 @@ function createReverbImpulse(ctx: AudioContext, durationSec = 2.4, decay = 2.6):
 }
 
 /**
- * Plays `/audio/nasheed.mp3` trimmed at 00:16 (5s before lyrics),
- * slowed to 0.88x with a lush warm hall ConvolverNode reverb.
+ * Low-bandwidth streaming audio hook:
+ * Uses HTMLAudioElement HTTP range streaming (instead of downloading all 5.8 MB upfront)
+ * combined with native slowed tempo+pitch (0.88x) and Web Audio ConvolverNode hall reverb.
  */
 export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isUsingFallbackAmbient, setIsUsingFallbackAmbient] = useState(false);
 
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const rawBytesRef = useRef<ArrayBuffer | null>(null);
-  const decodedBufferRef = useRef<AudioBuffer | null>(null);
-  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const mediaSourceConnectedRef = useRef(false);
   const masterGainRef = useRef<GainNode | null>(null);
   const ambientTimerRef = useRef<number | null>(null);
 
-  // Pre-fetch MP3 bytes quietly on mount so playback starts immediately on tap
-  useEffect(() => {
-    let cancelled = false;
-    fetch(audioSrc)
-      .then((res) => (res.ok ? res.arrayBuffer() : null))
-      .then((buf) => {
-        if (!cancelled && buf) {
-          rawBytesRef.current = buf;
-        }
-      })
-      .catch(() => undefined);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [audioSrc]);
-
-  const stopActiveSource = useCallback(() => {
+  const stopFallbackAmbient = useCallback(() => {
     if (ambientTimerRef.current !== null) {
       window.clearInterval(ambientTimerRef.current);
       ambientTimerRef.current = null;
-    }
-    if (sourceRef.current) {
-      try {
-        sourceRef.current.stop();
-        sourceRef.current.disconnect();
-      } catch {
-        // Ignore already stopped source
-      }
-      sourceRef.current = null;
     }
   }, []);
 
@@ -92,124 +62,157 @@ export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
     return audioCtxRef.current;
   }, []);
 
-  const startFallbackAmbient = useCallback(
-    async (ctx: AudioContext) => {
-      stopActiveSource();
-      const gain = ctx.createGain();
-      gain.gain.value = 0.06;
-      gain.connect(ctx.destination);
-      masterGainRef.current = gain;
-
-      const notes = [293.66, 329.63, 392.0, 440.0, 523.25];
-      let step = 0;
-
-      const playChime = () => {
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const noteGain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(notes[step % notes.length], now);
-        step += 1;
-        noteGain.gain.setValueAtTime(0.0001, now);
-        noteGain.gain.exponentialRampToValueAtTime(0.32, now + 0.35);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
-        osc.connect(noteGain);
-        noteGain.connect(gain);
-        osc.start(now);
-        osc.stop(now + 2.9);
-      };
-
-      playChime();
-      ambientTimerRef.current = window.setInterval(playChime, 2600);
-      setIsUsingFallbackAmbient(true);
-      setIsPlaying(true);
-    },
-    [stopActiveSource],
-  );
-
-  const startAudio = useCallback(async () => {
-    if (typeof window === 'undefined') return;
+  const startFallbackAmbient = useCallback(async () => {
     const ctx = await ensureContext();
     if (!ctx) return;
 
+    stopFallbackAmbient();
+    const gain = ctx.createGain();
+    gain.gain.value = 0.06;
+    gain.connect(ctx.destination);
+    masterGainRef.current = gain;
+
+    const notes = [293.66, 329.63, 392.0, 440.0, 523.25];
+    let step = 0;
+
+    const playChime = () => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const noteGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(notes[step % notes.length], now);
+      step += 1;
+      noteGain.gain.setValueAtTime(0.0001, now);
+      noteGain.gain.exponentialRampToValueAtTime(0.32, now + 0.35);
+      noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+      osc.connect(noteGain);
+      noteGain.connect(gain);
+      osc.start(now);
+      osc.stop(now + 2.9);
+    };
+
+    playChime();
+    ambientTimerRef.current = window.setInterval(playChime, 2600);
+    setIsUsingFallbackAmbient(true);
+    setIsPlaying(true);
+  }, [ensureContext, stopFallbackAmbient]);
+
+  const startAudio = useCallback(async () => {
+    if (typeof window === 'undefined') return;
+    stopFallbackAmbient();
+
     try {
-      if (!decodedBufferRef.current) {
-        let bytes = rawBytesRef.current;
-        if (!bytes) {
-          const res = await fetch(audioSrc);
-          if (!res.ok) throw new Error('Audio fetch failed');
-          bytes = await res.arrayBuffer();
-        }
-        decodedBufferRef.current = await ctx.decodeAudioData(bytes.slice(0));
+      if (!audioElRef.current) {
+        const audio = new Audio(audioSrc);
+        audio.preload = 'metadata';
+        audio.crossOrigin = 'anonymous';
+        const pitchedAudio = audio as HTMLAudioElement & {
+          preservesPitch?: boolean;
+          mozPreservesPitch?: boolean;
+          webkitPreservesPitch?: boolean;
+        };
+        pitchedAudio.preservesPitch = false;
+        pitchedAudio.mozPreservesPitch = false;
+        pitchedAudio.webkitPreservesPitch = false;
+        audio.playbackRate = SLOWED_PLAYBACK_RATE;
+
+        // Loop smoothly back to 00:16 (5s before lyrics) instead of 00:00
+        audio.addEventListener('ended', () => {
+          audio.currentTime = TRIM_START_SECONDS;
+          void audio.play();
+        });
+
+        audioElRef.current = audio;
       }
 
-      const buffer = decodedBufferRef.current;
-      stopActiveSource();
+      const audio = audioElRef.current;
 
-      const source = ctx.createBufferSource();
-      source.buffer = buffer;
-      source.playbackRate.value = SLOWED_PLAYBACK_RATE;
-      source.loop = true;
+      // Connect Web Audio ConvolverNode hall reverb once
+      const ctx = await ensureContext();
+      if (ctx && !mediaSourceConnectedRef.current) {
+        try {
+          const sourceNode = ctx.createMediaElementSource(audio);
+          const masterGain = ctx.createGain();
+          masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
+          masterGain.gain.exponentialRampToValueAtTime(0.72, ctx.currentTime + 1.4);
+          masterGain.connect(ctx.destination);
+          masterGainRef.current = masterGain;
 
-      const startOffset = buffer.duration > TRIM_START_SECONDS + 2 ? TRIM_START_SECONDS : 0;
-      source.loopStart = startOffset;
-      source.loopEnd = buffer.duration;
+          const dryGain = ctx.createGain();
+          dryGain.gain.value = 0.74;
+          sourceNode.connect(dryGain);
+          dryGain.connect(masterGain);
 
-      // Dry path + Warm Low-Passed Hall Reverb path
-      const masterGain = ctx.createGain();
-      const now = ctx.currentTime;
-      masterGain.gain.setValueAtTime(0.001, now);
-      masterGain.gain.exponentialRampToValueAtTime(0.62, now + 1.5);
-      masterGain.connect(ctx.destination);
-      masterGainRef.current = masterGain;
+          const convolver = ctx.createConvolver();
+          convolver.buffer = createReverbImpulse(ctx, 2.2, 2.6);
 
-      const dryGain = ctx.createGain();
-      dryGain.gain.value = 0.72;
-      source.connect(dryGain);
-      dryGain.connect(masterGain);
+          const lowpass = ctx.createBiquadFilter();
+          lowpass.type = 'lowpass';
+          lowpass.frequency.value = 3000;
 
-      const convolver = ctx.createConvolver();
-      convolver.buffer = createReverbImpulse(ctx, 2.5, 2.7);
+          const wetGain = ctx.createGain();
+          wetGain.gain.value = 0.36;
 
-      const reverbFilter = ctx.createBiquadFilter();
-      reverbFilter.type = 'lowpass';
-      reverbFilter.frequency.value = 3100;
+          sourceNode.connect(convolver);
+          convolver.connect(lowpass);
+          lowpass.connect(wetGain);
+          wetGain.connect(masterGain);
 
-      const wetGain = ctx.createGain();
-      wetGain.gain.value = 0.38;
+          mediaSourceConnectedRef.current = true;
+        } catch {
+          // If Web Audio graph fails on a strict browser, HTMLAudioElement still plays slowed
+        }
+      }
 
-      source.connect(convolver);
-      convolver.connect(reverbFilter);
-      reverbFilter.connect(wetGain);
-      wetGain.connect(masterGain);
+      if (audio.currentTime < TRIM_START_SECONDS) {
+        if (audio.readyState >= 1) {
+          audio.currentTime = TRIM_START_SECONDS;
+        } else {
+          audio.addEventListener(
+            'loadedmetadata',
+            () => {
+              if (audio.duration > TRIM_START_SECONDS + 2 && audio.currentTime < TRIM_START_SECONDS) {
+                audio.currentTime = TRIM_START_SECONDS;
+              }
+            },
+            { once: true },
+          );
+        }
+      }
 
-      source.start(0, startOffset);
-      sourceRef.current = source;
-
+      await audio.play();
       setIsUsingFallbackAmbient(false);
       setIsPlaying(true);
     } catch {
-      await startFallbackAmbient(ctx);
+      await startFallbackAmbient();
     }
-  }, [audioSrc, ensureContext, startFallbackAmbient, stopActiveSource]);
+  }, [audioSrc, ensureContext, startFallbackAmbient, stopFallbackAmbient]);
 
   const toggleAudio = useCallback(async () => {
     if (isPlaying) {
-      stopActiveSource();
+      stopFallbackAmbient();
+      if (audioElRef.current && !audioElRef.current.paused) {
+        audioElRef.current.pause();
+      }
       setIsPlaying(false);
       return;
     }
     await startAudio();
-  }, [isPlaying, startAudio, stopActiveSource]);
+  }, [isPlaying, startAudio, stopFallbackAmbient]);
 
   useEffect(() => {
     return () => {
-      stopActiveSource();
+      stopFallbackAmbient();
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current.src = '';
+        audioElRef.current = null;
+      }
       if (audioCtxRef.current) {
         audioCtxRef.current.close().catch(() => undefined);
       }
     };
-  }, [stopActiveSource]);
+  }, [stopFallbackAmbient]);
 
   return { isPlaying, isUsingFallbackAmbient, startAudio, toggleAudio };
 }

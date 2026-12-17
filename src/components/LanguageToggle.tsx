@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Languages } from 'lucide-react';
 import type { Language } from '../data/weddingData';
 
@@ -8,7 +8,7 @@ interface LanguageToggleProps {
   className?: string;
 }
 
-export const LanguageToggle: React.FC<LanguageToggleProps> = ({
+export const LanguageToggle: React.FC<LanguageToggleProps> = memo(({
   lang,
   onChange,
   className = '',
@@ -44,4 +44,4 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({
       </button>
     </div>
   );
-};
+});

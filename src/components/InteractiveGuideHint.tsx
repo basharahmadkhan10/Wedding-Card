@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { Pointer } from 'lucide-react';
 import type { Language } from '../data/weddingData';
@@ -14,7 +14,7 @@ interface InteractiveGuideHintProps {
  * Animated GSAP guide pill with pulsing beacon & gentle pointer bounce
  * to ensure guests spot interactive actions (Date Seal, Calendar, Map, Accept).
  */
-export const InteractiveGuideHint: React.FC<InteractiveGuideHintProps> = ({
+export const InteractiveGuideHint: React.FC<InteractiveGuideHintProps> = memo(({
   text,
   lang,
   variant = 'dark',
@@ -65,4 +65,4 @@ export const InteractiveGuideHint: React.FC<InteractiveGuideHintProps> = ({
       <span>{text}</span>
     </div>
   );
-};
+});

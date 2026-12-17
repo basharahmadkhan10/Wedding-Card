@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { BellRing, CalendarCheck2, Download, ExternalLink } from 'lucide-react';
@@ -13,12 +13,21 @@ interface CalendarReminderSectionProps {
   lang: Language;
 }
 
-export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = ({
-  config,
-  lang,
-}) => {
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const coupleLabel = `${config.bride.firstName.en} & ${config.groom.firstName.en} Barat`;
+export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = memo(
+  ({ config, lang }) => {
+    const cardRef = useRef<HTMLDivElement | null>(null);
+    const coupleLabel = useMemo(
+      () => `${config.bride.firstName.en} & ${config.groom.firstName.en} Barat`,
+      [config.bride.firstName.en, config.groom.firstName.en],
+    );
+    const googleCalUrl = useMemo(
+      () => buildGoogleCalendarUrl(config.event, coupleLabel, lang),
+      [config.event, coupleLabel, lang],
+    );
+    const handleDownloadIcs = useCallback(
+      () => downloadBaratIcs(config.event, coupleLabel, lang),
+      [config.event, coupleLabel, lang],
+    );
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -77,7 +86,7 @@ export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = (
 
           <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
             <a
-              href={buildGoogleCalendarUrl(config.event, coupleLabel, lang)}
+              href={googleCalUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#b57360] via-[#f5d5c6] to-[#a96754] px-5 py-3 text-xs font-bold uppercase tracking-wider text-[#1b1211] shadow-[0_0_24px_rgba(231,185,167,0.35)] hover:brightness-105 transition-all"
@@ -89,7 +98,7 @@ export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = (
 
             <button
               type="button"
-              onClick={() => downloadBaratIcs(config.event, coupleLabel, lang)}
+              onClick={handleDownloadIcs}
               className="inline-flex items-center justify-center gap-2 rounded-full border border-[#c58976]/70 bg-[#251917] px-5 py-3 text-xs font-semibold uppercase tracking-wider text-[#fae0d4] hover:bg-[#31211f] transition-colors cursor-pointer"
             >
               <Download className="h-4 w-4 text-[#e7b9a7]" />
@@ -100,4 +109,7 @@ export const CalendarReminderSection: React.FC<CalendarReminderSectionProps> = (
       </div>
     </section>
   );
-};
+  },
+);
+
+export default CalendarReminderSection;

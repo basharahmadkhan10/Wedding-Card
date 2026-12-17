@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Heart, Sparkles } from 'lucide-react';
@@ -11,7 +11,7 @@ interface QuranDuaCardProps {
   lang: Language;
 }
 
-export const QuranDuaCard: React.FC<QuranDuaCardProps> = ({ lang }) => {
+export const QuranDuaCard: React.FC<QuranDuaCardProps> = memo(({ lang }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const toastRef = useRef<HTMLDivElement | null>(null);
 
@@ -58,7 +58,7 @@ export const QuranDuaCard: React.FC<QuranDuaCardProps> = ({ lang }) => {
     return () => ctx.revert();
   }, []);
 
-  const handleSayAmeen = () => {
+  const handleSayAmeen = useCallback(() => {
     setAmeenCount((prev) => prev + 1);
     setHasBlessed(true);
 
@@ -79,7 +79,7 @@ export const QuranDuaCard: React.FC<QuranDuaCardProps> = ({ lang }) => {
         }
       })
       .catch(() => undefined);
-  };
+  }, []);
 
   return (
     <section id="chapter-quran" aria-label="Quranic Blessing and Dua" className="px-4 py-6">
@@ -152,4 +152,6 @@ export const QuranDuaCard: React.FC<QuranDuaCardProps> = ({ lang }) => {
       </div>
     </section>
   );
-};
+});
+
+export default QuranDuaCard;
