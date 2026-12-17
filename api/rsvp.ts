@@ -25,8 +25,8 @@ export default async function handler(
 ) {
   try {
     if (req.method === 'GET') {
-      const items = await listAcceptances();
-      return sendJson(res, 200, { items });
+      const { items, totalCount } = await listAcceptances();
+      return sendJson(res, 200, { items, totalCount });
     }
 
     if (req.method === 'POST') {

@@ -23,6 +23,7 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang,
   const sectionRef = useRef<HTMLElement | null>(null);
 
   const [guests, setGuests] = useState<AcceptedGuest[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [guestName, setGuestName] = useState('');
   const [selectedDuaIndex, setSelectedDuaIndex] = useState(0);
@@ -60,9 +61,10 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang,
     let cancelled = false;
     fetch('/api/rsvp')
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to load'))))
-      .then((data: { items?: AcceptedGuest[] }) => {
+      .then((data: { items?: AcceptedGuest[]; totalCount?: number }) => {
         if (!cancelled && Array.isArray(data.items)) {
-          setGuests(data.items);
+          setGuests(data.items.slice(0, 3));
+          setTotalCount(typeof data.totalCount === 'number' ? data.totalCount : data.items.length);
         }
       })
       .catch(() => undefined)
@@ -97,7 +99,8 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang,
           throw new Error(data.error || 'Could not save your acceptance.');
         }
 
-        setGuests((prev) => [data.item!, ...prev]);
+        setGuests((prev) => [data.item!, ...prev].slice(0, 3));
+        setTotalCount((c) => c + 1);
         setGuestName('');
         setStatusMessage({ type: 'success', text: UI_COPY.accept.acceptedMsg[lang] });
 
@@ -236,7 +239,7 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang,
             >
               <MessageCircleHeart className="h-5 w-5 text-[#e7b9a7]" />
               <span>
-                {UI_COPY.accept.wallTitle[lang]} ({guests.length})
+                {UI_COPY.accept.wallTitle[lang]} ({totalCount})
               </span>
             </h3>
 
@@ -249,8 +252,8 @@ export const WishesRsvpSection: React.FC<WishesRsvpSectionProps> = memo(({ lang,
                   : 'Be the first to accept the invitation and share a Dua for Rumana & Zakaullah.'}
               </div>
             ) : (
-              <div className="space-y-3 max-h-[430px] overflow-y-auto pr-1">
-                {guests.map((guest) => (
+              <div className="space-y-3">
+                {guests.slice(0, 3).map((guest) => (
                   <div
                     key={guest.id}
                     className="rounded-2xl border border-[#c58976]/50 bg-[#1b1211] p-4 shadow-md"

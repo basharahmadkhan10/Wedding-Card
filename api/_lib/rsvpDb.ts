@@ -31,22 +31,28 @@ export interface RsvpDocument {
   createdAt: string;
 }
 
-export async function listAcceptances(): Promise<RsvpDocument[]> {
-  const client = await getMongoClient();
-  const docs = await client
-    .db(DB_NAME)
-    .collection(COLLECTION_NAME)
-    .find({})
-    .sort({ createdAt: -1 })
-    .limit(50)
-    .toArray();
+export interface AcceptanceListResult {
+  items: RsvpDocument[];
+  totalCount: number;
+}
 
-  return docs.map((d) => ({
-    id: String(d._id),
-    name: String(d.name ?? ''),
-    dua: String(d.dua ?? ''),
-    createdAt: String(d.createdAt ?? new Date().toISOString()),
-  }));
+export async function listAcceptances(): Promise<AcceptanceListResult> {
+  const client = await getMongoClient();
+  const col = client.db(DB_NAME).collection(COLLECTION_NAME);
+  const [docs, totalCount] = await Promise.all([
+    col.find({}).sort({ createdAt: -1 }).limit(3).toArray(),
+    col.countDocuments(),
+  ]);
+
+  return {
+    items: docs.map((d) => ({
+      id: String(d._id),
+      name: String(d.name ?? ''),
+      dua: String(d.dua ?? ''),
+      createdAt: String(d.createdAt ?? new Date().toISOString()),
+    })),
+    totalCount,
+  };
 }
 
 export async function createAcceptance(name: string, dua: string): Promise<RsvpDocument> {
