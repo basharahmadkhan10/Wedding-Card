@@ -7,7 +7,6 @@ interface UseNasheedAudioResult {
   toggleAudio: () => Promise<void>;
 }
 
-const TRIM_START_SECONDS = 16.0;
 const SLOWED_PLAYBACK_RATE = 0.9;
 const TARGET_MASTER_GAIN = 0.72;
 
@@ -125,20 +124,7 @@ export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
         pitchedAudio.mozPreservesPitch = false;
         pitchedAudio.webkitPreservesPitch = false;
         audio.playbackRate = SLOWED_PLAYBACK_RATE;
-
-        // Loop smoothly back to 00:16 (5s before lyrics) with gentle gain ramp to prevent seek clicks
-        audio.addEventListener('ended', () => {
-          const ctx = audioCtxRef.current;
-          const master = masterGainRef.current;
-          if (ctx && master) {
-            const now = ctx.currentTime;
-            master.gain.cancelScheduledValues(now);
-            master.gain.setValueAtTime(0.001, now);
-            master.gain.exponentialRampToValueAtTime(TARGET_MASTER_GAIN, now + 0.9);
-          }
-          audio.currentTime = TRIM_START_SECONDS;
-          void audio.play();
-        });
+        audio.loop = true;
 
         audioElRef.current = audio;
       }
@@ -207,22 +193,6 @@ export function useNasheedAudio(audioSrc: string): UseNasheedAudioResult {
           mediaSourceConnectedRef.current = true;
         } catch {
           // If Web Audio graph fails on a strict browser, HTMLAudioElement still plays slowed
-        }
-      }
-
-      if (audio.currentTime < TRIM_START_SECONDS) {
-        if (audio.readyState >= 1) {
-          audio.currentTime = TRIM_START_SECONDS;
-        } else {
-          audio.addEventListener(
-            'loadedmetadata',
-            () => {
-              if (audio.duration > TRIM_START_SECONDS + 2 && audio.currentTime < TRIM_START_SECONDS) {
-                audio.currentTime = TRIM_START_SECONDS;
-              }
-            },
-            { once: true },
-          );
         }
       }
 
